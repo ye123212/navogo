@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NavoGO — Authentic Local Guides On-Demand</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: DM Sans (body) & Space Grotesk (headings) — matching navogo.live -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"DM Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['"Space Grotesk"', '"DM Sans"', 'sans-serif'],
+          },
+          colors: {
+            navogo: {
+              bg: '#F6F7F9',        // --background
+              card: '#FFFFFF',      // --card
+              border: '#D9DFE8',    // --border
+              navy: '#0B213D',      // --primary / --navogo-navy
+              ink: '#0E2239',       // --foreground
+              muted: '#5E738D',     // --muted-foreground (4.88:1 on white)
+              secondary: '#E4EDF1', // --secondary (pills & offline icon box)
+              subtle: '#EDF0F3',    // --muted
+              teal: '#28BDA4',      // --accent / --navogo-teal
+              tealDeep: '#15806E',  // WCAG AA text-safe teal on white (4.95:1)
+              tealTint: '#E6F7F4',  // --accent/15 soft tint
+              gold: '#F4AF25',      // --navogo-gold (rating stars)
+              coral: '#EC6A51',     // --navogo-coral
+              danger: '#DC2626',    // Accessible destructive red
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --background: #F6F7F9;
+      --card: #FFFFFF;
+      --border: #D9DFE8;
+      --primary: #0B213D;
+      --foreground: #0E2239;
+      --muted-foreground: #5E738D;
+      --secondary: #E4EDF1;
+      --accent: #28BDA4;
+      --accent-text: #15806E;
+      --gold: #F4AF25;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--background);
+      color: var(--foreground);
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Dynamic viewport height lock for Mobile Safari/Chrome, Tablet & PC */
+    .h-app {
+      height: 100vh;
+      height: 100dvh;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Space Grotesk', 'DM Sans', sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Safe-area clearance for iOS notch/Home Indicator & Android gesture bar */
+    .pt-safe {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .pb-safe {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .pb-safe-sheet {
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+    /* Accessible keyboard & Switch Control focus indicators */
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #28BDA4;
+      outline-offset: 2px;
+    }
+    /* NavoGO bottom nav stroke-weight hierarchy (2.25 active vs 1.5 inactive) */
+    .nav-btn svg {
+      stroke-width: 1.5;
+    }
+    .nav-btn[aria-current="page"] svg {
+      stroke-width: 2.25;
+    }
+    @keyframes radar-pulse {
+      0% { transform: scale(0.8); opacity: 0.7; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .animate-radar {
+      animation: radar-pulse 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-sheet {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    @keyframes typing-dot {
+      0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-2px); }
+    }
+    .typing-dot {
+      animation: typing-dot 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+    /* Respect user reduced-motion preference (WCAG 2.2) */
+    @media (prefers-reduced-motion: reduce) {
+      .animate-radar,
+      .animate-pulse,
+      .animate-sheet,
+      .typing-dot {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-navogo-bg">
+
+  <!-- Full-Viewport Adaptive App Shell (Mobile Phone, Tablet & Desktop PC) -->
+  <div id="app-shell" class="relative w-full h-app bg-navogo-bg flex flex-col overflow-hidden">
+
+    <!-- Persistent Navy Top Header (Mobile: Brand + City | Tablet & PC: Brand + Inline Nav + City) -->
+    <header class="shrink-0 z-30 bg-navogo-navy pt-safe pb-2.5 md:py-3 border-b border-white/10">
+      <div class="w-full max-w-5xl mx-auto px-4 md:px-6 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <button type="button" onclick="switchTab('home')" aria-label="NavoGO Home" class="min-h-[44px] flex items-center rounded-xl pr-2 -ml-1 pl-1 hover:bg-white/10 transition shrink-0">
+          <span class="font-display font-bold text-xl tracking-tight text-[#F8FAFC]">Navo<span class="text-navogo-teal">GO</span></span>
+        </button>
+
+        <!-- Tablet & Desktop Horizontal Primary Navigation (md:flex, hidden on phones) -->
+        <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1">
+          <button type="button" onclick="switchTab('home')" data-desktop-nav="home" aria-current="page" class="desktop-nav-btn min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-navogo-teal bg-white/10 transition flex items-center gap-2">
+            <i data-lucide="home" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Home</span>
+          </button>
+          <button type="button" onclick="switchTab('plan')" data-desktop-nav="plan" class="desktop-nav-btn min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-[#F8FAFC]/80 hover:text-white hover:bg-white/10 transition flex items-center gap-2">
+            <i data-lucide="calendar" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Plan</span>
+          </button>
+          <button type="button" onclick="switchTab('explore')" data-desktop-nav="explore" class="desktop-nav-btn min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-[#F8FAFC]/80 hover:text-white hover:bg-white/10 transition flex items-center gap-2">
+            <i data-lucide="compass" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Explore</span>
+          </button>
+          <button type="button" onclick="switchTab('profile')" data-desktop-nav="profile" class="desktop-nav-btn min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-[#F8FAFC]/80 hover:text-white hover:bg-white/10 transition flex items-center gap-2">
+            <i data-lucide="user" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Profile</span>
+          </button>
+        </nav>
+
+        <!-- City Switcher Pill -->
+        <div class="relative shrink-0">
+          <button type="button" id="city-btn" onclick="toggleCityMenu()" aria-haspopup="menu" aria-expanded="false" aria-controls="city-menu" class="min-h-[44px] flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-[#F8FAFC] transition">
+            <span id="city-flag" aria-hidden="true">🇸🇬</span>
+            <span id="city-name">Singapore</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-[#F8FAFC]/80" aria-hidden="true"></i>
+          </button>
+          <div id="city-menu" role="menu" aria-labelledby="city-btn" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-navogo-border shadow-lg py-1.5 z-50 animate-sheet">
+            <button type="button" role="menuitem" onclick="selectCity('Singapore', '🇸🇬')" class="w-full min-h-[44px] px-4 py-2.5 text-left flex items-center justify-between hover:bg-navogo-bg text-sm">
+              <span class="font-semibold text-navogo-ink">🇸🇬 Singapore</span>
+              <span class="text-xs font-semibold text-navogo-tealDeep bg-navogo-tealTint px-2.5 py-0.5 rounded-full">Active</span>
+            </button>
+            <button type="button" role="menuitem" onclick="selectCity('Bangkok', '🇹🇭', true)" class="w-full min-h-[44px] px-4 py-2.5 text-left flex items-center justify-between hover:bg-navogo-bg text-sm">
+              <span class="text-navogo-ink">🇹🇭 Bangkok</span>
+              <span class="text-xs font-medium text-navogo-muted bg-navogo-secondary px-2.5 py-0.5 rounded-full">Pilot Soon</span>
+            </button>
+            <button type="button" role="menuitem" onclick="selectCity('Penang', '🇲🇾', true)" class="w-full min-h-[44px] px-4 py-2.5 text-left flex items-center justify-between hover:bg-navogo-bg text-sm">
+              <span class="text-navogo-ink">🇲🇾 Penang</span>
+              <span class="text-xs font-medium text-navogo-muted bg-navogo-secondary px-2.5 py-0.5 rounded-full">Pilot Soon</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Offline Network Banner -->
+    <div id="offline-banner" role="status" aria-live="polite" class="hidden shrink-0 bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-950">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <span class="font-medium">You're offline. Live calls are paused.</span>
+        <button type="button" onclick="openOfflineDrawer('hawker')" class="min-h-[36px] px-3 py-1 rounded-lg bg-amber-200/80 hover:bg-amber-200 text-amber-950 font-semibold shrink-0">
+          Offline Guides
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Main Content Viewport (flex-1 min-h-0 guarantees clean internal scroll on all screens) -->
+    <main id="main-content" class="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-10 md:pb-12">
+      <!-- Dynamic Tab Views Rendered Here -->
+    </main>
+
+    <!-- Sticky Thumb-Zone Action Dock (Mobile & Tablet Plan CTA; PC uses inline sticky card) -->
+    <div id="sticky-cta-dock" class="hidden lg:hidden shrink-0 bg-white/95 backdrop-blur-md border-t border-navogo-border px-4 py-3 z-20"></div>
+
+    <!-- Mobile Bottom Navigation Bar (Visible strictly on Mobile < 768px; Tablet/PC use Top Bar) -->
+    <nav aria-label="Mobile navigation" class="md:hidden shrink-0 z-30 bg-white border-t border-navogo-border px-2 pt-1.5 pb-safe flex items-center justify-around">
+      <button type="button" onclick="switchTab('home')" data-nav="home" aria-current="page" class="nav-btn flex-1 min-h-[48px] flex flex-col items-center justify-center gap-1 py-1 text-navogo-tealDeep transition">
+        <i data-lucide="home" class="w-5 h-5 text-navogo-teal" aria-hidden="true"></i>
+        <span class="text-xs font-semibold">Home</span>
+      </button>
+      <button type="button" onclick="switchTab('plan')" data-nav="plan" class="nav-btn flex-1 min-h-[48px] flex flex-col items-center justify-center gap-1 py-1 text-navogo-muted hover:text-navogo-ink transition">
+        <i data-lucide="calendar" class="w-5 h-5" aria-hidden="true"></i>
+        <span class="text-xs font-medium">Plan</span>
+      </button>
+      <button type="button" onclick="switchTab('explore')" data-nav="explore" class="nav-btn flex-1 min-h-[48px] flex flex-col items-center justify-center gap-1 py-1 text-navogo-muted hover:text-navogo-ink transition">
+        <i data-lucide="compass" class="w-5 h-5" aria-hidden="true"></i>
+        <span class="text-xs font-medium">Explore</span>
+      </button>
+      <button type="button" onclick="switchTab('profile')" data-nav="profile" class="nav-btn flex-1 min-h-[48px] flex flex-col items-center justify-center gap-1 py-1 text-navogo-muted hover:text-navogo-ink transition">
+        <i data-lucide="user" class="w-5 h-5" aria-hidden="true"></i>
+        <span class="text-xs font-medium">Profile</span>
+      </button>
+    </nav>
+
+    <!-- Fixed Full-Viewport Overlay Container (Locks strictly to 100dvh on all devices) -->
+    <div id="overlay-root" class="hidden fixed inset-0 z-40"></div>
+
+    <!-- Accessible Centered Toast Notification -->
+    <div id="toast-container" role="status" aria-live="polite" aria-atomic="true" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 w-full max-w-md px-4 z-50 flex flex-col items-center gap-2"></div>
+  </div>
+
+  <!-- Application Logic & Data -->
+  <script>
+    // =========================================================================
+    // 1. CORE DATA (NavoGO.live Emoji Quick-Help Scheme + Singapore Guides)
+    // =========================================================================
+    const QUICK_CATEGORIES = [
+      { id: 'Food', label: 'Food', emoji: '🍜', desc: 'Hawker stalls & local eats' },
+      { id: 'Route', label: 'Route', emoji: '🗺️', desc: 'Alleys, MRT & live GPS' },
+      { id: 'Etiquette', label: 'Etiquette', emoji: '🙏', desc: 'Local norms & lingo' },
+      { id: 'Hidden Gems', label: 'Hidden Gems', emoji: '💎', desc: 'Non-touristy spots' },
+      { id: 'Photo Help', label: 'Photo Help', emoji: '📸', desc: 'Best angles & timing' },
+      { id: 'Other', label: 'Other', emoji: '✨', desc: 'Any local question' }
+    ];
+
+    const GUIDES = [
+      {
+        id: 'weilin',
+        name: 'Wei Lin',
+        initials: 'WL',
+        avatarBg: 'bg-navogo-secondary text-navogo-ink',
+        rating: 4.9,
+        reviews: 128,
+        languages: ['English', 'Mandarin'],
+        tags: ['Hawker Food', 'Hidden Gems'],
+        categories: ['Food', 'Hidden Gems', 'Other'],
+        vibes: ['Hawker Foodie', 'Hidden Gems', 'Budget Local'],
+        status: 'Live Now',
+        online: true,
+        modes: ['Live Chat', 'Voice Call', 'Video + GPS', 'Pre-Trip'],
+        bio: 'Born and raised near Tiong Bahru. I help first-time visitors skip overpriced tourist stalls and order like a true Singaporean.',
+        hobbies: ['Heritage Hawkers', 'Kopi Culture', 'Neighborhood Walks'],
+        accessibilityNote: 'Remote guide working from home via NavoGO Inclusive Program.'
+      },
+      {
+        id: 'ahmad',
+        name: 'Ahmad Rizal',
+        initials: 'AR',
+        avatarBg: 'bg-navogo-secondary text-navogo-ink',
+        rating: 4.7,
+        reviews: 94,
+        languages: ['English', 'Malay'],
+        tags: ['Routes', 'Etiquette'],
+        categories: ['Route', 'Etiquette', 'Other'],
+        vibes: ['Culture & Etiquette', 'Slow-Paced', 'Budget Local'],
+        status: 'Live Now',
+        online: true,
+        modes: ['Live Chat', 'Voice Call', 'Video + GPS', 'Pre-Trip'],
+        bio: 'Former transit enthusiast who knows every MRT exit, sheltered walkway, and Kampong Glam cultural nuance.',
+        hobbies: ['Urban Transit', 'Malay Heritage', 'Halal Food Trails'],
+        accessibilityNote: 'Certified Inclusive Guide · Specializes in live GPS rescue & etiquette.'
+      },
+      {
+        id: 'priya',
+        name: 'Priya Nair',
+        initials: 'PN',
+        avatarBg: 'bg-navogo-secondary text-navogo-ink',
+        rating: 4.9,
+        reviews: 152,
+        languages: ['English', 'Tamil'],
+        tags: ['Heritage', 'Food', 'Etiquette'],
+        categories: ['Food', 'Etiquette', 'Hidden Gems'],
+        vibes: ['Culture & Etiquette', 'Hawker Foodie', 'Slow-Paced'],
+        status: 'Live Now',
+        online: true,
+        modes: ['Live Chat', 'Voice Call', 'Video + GPS', 'Pre-Trip'],
+        bio: 'Little India & Chinatown history buff. Ask me about vegetarian local gems, temple etiquette, or spice-free ordering.',
+        hobbies: ['Architecture', 'Spice-Free Local Food', 'Storytelling'],
+        accessibilityNote: 'Certified Inclusive Guide · Available for live calls & custom itineraries.'
+      },
+      {
+        id: 'jason',
+        name: 'Jason Tan',
+        initials: 'JT',
+        avatarBg: 'bg-navogo-subtle text-navogo-ink',
+        rating: 4.8,
+        reviews: 76,
+        languages: ['English', 'Hokkien', 'Mandarin'],
+        tags: ['Photo Help', 'Budget Eats'],
+        categories: ['Photo Help', 'Food', 'Hidden Gems'],
+        vibes: ['Photography', 'Budget Local', 'Hidden Gems'],
+        status: 'Async & Chat',
+        online: false,
+        modes: ['Live Chat', 'Pre-Trip'],
+        bio: 'Street photographer and budget food hunter. I craft detailed pre-trip plans and guide you to golden-hour angles via live chat.',
+        hobbies: ['Street Photography', 'Hokkien Dialect', 'Supper Spots'],
+        accessibilityNote: 'Prefers Async Pre-Trip Planning & Text Chat sessions.'
+      }
+    ];
+
+    const VIBE_OPTIONS = [
+      'Hawker Foodie',
+      'Hidden Gems',
+      'Culture & Etiquette',
+      'Slow-Paced',
+      'Budget Local',
+      'Photography'
+    ];
+
+    const INTERVIEW_SLOTS = [
+      'Tomorrow · 10:00 AM SGT',
+      'Tomorrow · 2:30 PM SGT',
+      'Thursday · 7:00 PM SGT',
+      'Saturday · 11:00 AM SGT'
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'navogo_v2_state';
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    const persisted = loadPersistedState();
+
+    const state = {
+      activeTab: 'home',
+      city: 'Singapore',
+      isOffline: !navigator.onLine,
+      dayPassActive: Boolean(persisted.dayPassActive),
+      exploreFilter: 'All',
+      exploreSearch: '',
+      plan: {
+        selectedVibes: ['Hawker Foodie', 'Hidden Gems'],
+        days: 2,
+        intent: '',
+        selectedGuideId: 'weilin'
+      },
+      savedPlans: Array.isArray(persisted.savedPlans) ? persisted.savedPlans : [],
+      sessionHistory: Array.isArray(persisted.sessionHistory) ? persisted.sessionHistory : [],
+      profileSegment: 'tourist', // 'tourist' | 'safety' | 'guide'
+      guideAppSubmitted: Boolean(persisted.guideAppSubmitted),
+      guideAppErrors: {},
+      guideAppData: persisted.guideAppData || {
+        name: '',
+        hobbies: '',
+        slot: INTERVIEW_SLOTS[0],
+        modes: ['Async Pre-Trip', 'Text Chat']
+      },
+      activeSession: null,
+      matchingTimeoutId: null,
+      hasOverlayHistory: false,
+      lastFocusedEl: null
+    };
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          dayPassActive: state.dayPassActive,
+          savedPlans: state.savedPlans,
+          sessionHistory: state.sessionHistory,
+          guideAppSubmitted: state.guideAppSubmitted,
+          guideAppData: state.guideAppData
+        }));
+      } catch { /* noop */ }
+    }
+
+    // =========================================================================
+    // 3. UTILITIES (Escaping, Toast, Offline Detection, Sheet Gestures, Back)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCurrentTimeLabel() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function getOnlineGuideCount() {
+      return GUIDES.filter(g => g.online).length;
+    }
+
+    function showToast(message, type = 'teal') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const isError = type === 'error';
+      const bgClass = isError ? 'bg-navogo-danger' : 'bg-navogo-navy';
+      const dotColor = isError ? 'bg-white' : 'bg-navogo-teal';
+      toast.className = `${bgClass} text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 max-w-full animate-sheet`;
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} shrink-0" aria-hidden="true"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2800);
+    }
+
+    function updateOfflineUI() {
+      state.isOffline = !navigator.onLine;
+      const banner = document.getElementById('offline-banner');
+      if (banner) banner.classList.toggle('hidden', !state.isOffline);
+      if (state.activeTab === 'home') renderCurrentTab();
+    }
+
+    window.addEventListener('online', () => {
+      updateOfflineUI();
+      showToast('Back online! Live local guides are ready.');
+    });
+    window.addEventListener('offline', () => {
+      updateOfflineUI();
+      showToast('You are offline — Offline Support remains available.', 'error');
+    });
+
+    function toggleCityMenu() {
+      const menu = document.getElementById('city-menu');
+      const btn = document.getElementById('city-btn');
+      const willOpen = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', String(willOpen));
+    }
+
+    function selectCity(name, flag, isSoon = false) {
+      const menu = document.getElementById('city-menu');
+      const btn = document.getElementById('city-btn');
+      menu.classList.add('hidden');
+      btn.setAttribute('aria-expanded', 'false');
+      if (isSoon) {
+        showToast(`${name} launches in Year 2 SEA Expansion!`);
+        return;
+      }
+      state.city = name;
+      document.getElementById('city-name').textContent = name;
+      document.getElementById('city-flag').textContent = flag;
+      showToast(`Switched to ${name}`);
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('city-menu');
+      const btn = document.getElementById('city-btn');
+      if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) {
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const menu = document.getElementById('city-menu');
+        if (menu && !menu.classList.contains('hidden')) {
+          menu.classList.add('hidden');
+          document.getElementById('city-btn').setAttribute('aria-expanded', 'false');
+          return;
+        }
+        const overlay = document.getElementById('overlay-root');
+        if (overlay && !overlay.classList.contains('hidden')) {
+          handleOverlayBackRequest();
+        }
+      }
+    });
+
+    window.addEventListener('popstate', () => {
+      const overlay = document.getElementById('overlay-root');
+      if (overlay && !overlay.classList.contains('hidden')) {
+        state.hasOverlayHistory = false;
+        handleOverlayBackRequest(true);
+      }
+    });
+
+    function handleOverlayBackRequest(fromPopState = false) {
+      if (state.matchingTimeoutId) {
+        cancelMatching(fromPopState);
+        return;
+      }
+      if (state.activeSession) {
+        promptEndLiveSession();
+        return;
+      }
+      closeOverlay(null, fromPopState);
+    }
+
+    function openOverlayContainer(html) {
+      const overlay = document.getElementById('overlay-root');
+      if (overlay.classList.contains('hidden')) {
+        state.lastFocusedEl = document.activeElement;
+        try {
+          history.pushState({ navogoOverlay: true }, '');
+          state.hasOverlayHistory = true;
+        } catch { /* noop */ }
+      }
+      overlay.classList.remove('hidden');
+      overlay.innerHTML = html;
+      lucide.createIcons();
+      attachSheetSwipeHandlers();
+
+      const focusTarget = overlay.querySelector('[data-autofocus], button, input, textarea, [tabindex="-1"]');
+      if (focusTarget) focusTarget.focus({ preventScroll: true });
+    }
+
+    function attachSheetSwipeHandlers() {
+      const sheet = document.querySelector('#overlay-root .sheet-panel');
+      if (!sheet) return;
+      let startY = 0;
+      let deltaY = 0;
+      let dragging = false;
+
+      sheet.addEventListener('touchstart', (e) => {
+        if (window.innerWidth >= 768 || sheet.scrollTop > 0) return;
+        startY = e.touches[0].clientY;
+        deltaY = 0;
+        dragging = true;
+        sheet.style.transition = 'none';
+      }, { passive: true });
+
+      sheet.addEventListener('touchmove', (e) => {
+        if (!dragging) return;
+        deltaY = e.touches[0].clientY - startY;
+        if (deltaY > 0) sheet.style.transform = `translateY(${deltaY}px)`;
+      }, { passive: true });
+
+      sheet.addEventListener('touchend', () => {
+        if (!dragging) return;
+        dragging = false;
+        sheet.style.transition = 'transform 0.2s ease-out';
+        if (deltaY > 90) closeOverlay();
+        else sheet.style.transform = 'translateY(0)';
+      });
+    }
+
+    function closeOverlay(e = null, fromPopState = false) {
+      if (e && e.target !== e.currentTarget) return;
+      if (state.matchingTimeoutId) {
+        clearTimeout(state.matchingTimeoutId);
+        state.matchingTimeoutId = null;
+      }
+      if (state.activeSession && state.activeSession.timerId) {
+        clearInterval(state.activeSession.timerId);
+        state.activeSession = null;
+      }
+      const overlay = document.getElementById('overlay-root');
+      overlay.classList.add('hidden');
+      overlay.innerHTML = '';
+
+      if (state.hasOverlayHistory && !fromPopState) {
+        state.hasOverlayHistory = false;
+        try { history.back(); } catch { /* noop */ }
+      }
+      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+        state.lastFocusedEl.focus({ preventScroll: true });
+        state.lastFocusedEl = null;
+      }
+    }
+
+    function switchTab(tab) {
+      if (tab === 'safety') {
+        state.profileSegment = 'safety';
+        tab = 'profile';
+      }
+      state.activeTab = tab;
+
+      // Update Mobile Bottom Nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-nav') === tab;
+        btn.className = `nav-btn flex-1 min-h-[48px] flex flex-col items-center justify-center gap-1 py-1 transition ${
+          isTarget ? 'text-navogo-tealDeep' : 'text-navogo-muted hover:text-navogo-ink'
+        }`;
+        if (isTarget) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+        const icon = btn.querySelector('svg, i');
+        if (icon) icon.classList.toggle('text-navogo-teal', isTarget);
+        const label = btn.querySelector('span');
+        if (label) label.className = `text-xs ${isTarget ? 'font-semibold' : 'font-medium'}`;
+      });
+
+      // Update Tablet/PC Top Nav
+      document.querySelectorAll('.desktop-nav-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-desktop-nav') === tab;
+        btn.className = `desktop-nav-btn min-h-[44px] px-4 py-2 rounded-xl text-sm transition flex items-center gap-2 ${
+          isTarget
+            ? 'font-semibold text-navogo-teal bg-white/10'
+            : 'font-medium text-[#F8FAFC]/80 hover:text-white hover:bg-white/10'
+        }`;
+        if (isTarget) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+
+      renderCurrentTab();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    function renderStickyDock() {
+      const dock = document.getElementById('sticky-cta-dock');
+      if (!dock) return;
+
+      if (state.activeTab === 'plan') {
+        const selectedGuide = GUIDES.find(g => g.id === state.plan.selectedGuideId) || GUIDES[0];
+        dock.classList.remove('hidden');
+        dock.innerHTML = `
+          <div class="max-w-xl mx-auto">
+            <button type="button" onclick="openPlanConfirmModal()" class="w-full min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3 px-4 rounded-xl shadow-xs transition">
+              Request Plan with ${escapeHtml(selectedGuide.name)} · S$20
+            </button>
+          </div>
+        `;
+      } else {
+        dock.classList.add('hidden');
+        dock.innerHTML = '';
+      }
+    }
+
+    function renderCurrentTab() {
+      const main = document.getElementById('main-content');
+      if (state.activeTab === 'home') main.innerHTML = renderHomeTab();
+      else if (state.activeTab === 'plan') main.innerHTML = renderPlanTab();
+      else if (state.activeTab === 'explore') main.innerHTML = renderExploreTab();
+      else if (state.activeTab === 'profile') main.innerHTML = renderProfileTab();
+      renderStickyDock();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4. TAB 1: HOME (Adaptive: 1-Col Mobile -> Multi-Col Tablet & PC)
+    // =========================================================================
+    function renderHomeTab() {
+      const onlineCount = getOnlineGuideCount();
+
+      return `
+        <div>
+          <!-- Full-Width Curved Navy Hero (Centered max-w-5xl inner container) -->
+          <section class="bg-navogo-navy text-[#F8FAFC] rounded-b-3xl">
+            <div class="max-w-5xl mx-auto px-4 md:px-6 pt-3 pb-6 md:py-8 md:flex md:items-end md:justify-between md:gap-8">
+              <div class="max-w-xl">
+                <div class="flex items-center justify-between md:justify-start gap-3 mb-1.5">
+                  <span class="text-xs font-medium text-[#F8FAFC]/70">Welcome back 👋</span>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-navogo-teal bg-navogo-teal/15 px-2.5 py-0.5 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-navogo-teal animate-pulse" aria-hidden="true"></span>
+                    Live · ${onlineCount} online
+                  </span>
+                </div>
+                <h1 class="font-display text-2xl md:text-3xl font-bold tracking-tight text-[#F8FAFC]">Explore ${escapeHtml(state.city)} Like a Local</h1>
+                <p class="text-sm md:text-base text-[#F8FAFC]/75 mt-1.5 leading-relaxed">Skip tourist traps & GPS confusion. Connect with a verified local remotely in seconds.</p>
+              </div>
+
+              <div class="mt-4 md:mt-0 flex gap-2.5 md:shrink-0">
+                <button type="button" onclick="openConnectSheet('Food')" ${state.isOffline ? 'disabled' : ''} class="flex-1 md:flex-none min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 disabled:bg-white/20 disabled:text-white/60 active:scale-[0.98] text-navogo-navy text-sm font-bold px-5 py-3 rounded-xl flex items-center justify-center gap-2 transition">
+                  <i data-lucide="map-pin" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                  <span>${state.isOffline ? 'Offline Mode' : 'Find Help Nearby'}</span>
+                </button>
+                <button type="button" onclick="switchTab('plan')" class="min-h-[48px] bg-white/10 hover:bg-white/15 border border-white/15 text-[#F8FAFC] text-sm font-semibold px-5 py-3 rounded-xl transition shrink-0">
+                  Co-Plan
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <div class="max-w-5xl mx-auto px-4 md:px-6 pt-5 md:pt-7 space-y-6">
+            <!-- Row 1: Offline Support + Trust Strip (Stacked on mobile, 12-col split on Tablet/PC) -->
+            <section class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
+              <button type="button" onclick="openOfflineDrawer('hawker')" class="md:col-span-5 min-h-[76px] text-left bg-white hover:border-navogo-teal/60 rounded-2xl border border-navogo-border p-4 flex items-center justify-between gap-3 transition">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-12 h-12 rounded-xl bg-navogo-secondary flex items-center justify-center text-navogo-muted shrink-0">
+                    <i data-lucide="wifi-off" class="w-6 h-6" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-navogo-ink">Offline Support</div>
+                    <p class="text-xs text-navogo-muted mt-0.5">Self-guided trails & FAQs — no guide needed</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-navogo-muted shrink-0" aria-hidden="true"></i>
+              </button>
+
+              <div class="md:col-span-7 grid grid-cols-3 gap-2.5">
+                <button type="button" onclick="switchTab('safety')" class="min-h-[82px] bg-white hover:border-navogo-teal/60 rounded-2xl border border-navogo-border p-3 flex flex-col items-center justify-center text-center gap-1 transition">
+                  <i data-lucide="shield-check" class="w-5 h-5 text-navogo-teal mb-0.5" aria-hidden="true"></i>
+                  <span class="text-xs font-bold text-navogo-ink leading-tight">200+ guides</span>
+                  <span class="text-xs text-navogo-muted">Verified</span>
+                </button>
+                <button type="button" onclick="switchTab('safety')" class="min-h-[82px] bg-white hover:border-navogo-teal/60 rounded-2xl border border-navogo-border p-3 flex flex-col items-center justify-center text-center gap-1 transition">
+                  <i data-lucide="star" class="w-5 h-5 text-navogo-teal mb-0.5" aria-hidden="true"></i>
+                  <span class="text-xs font-bold text-navogo-ink leading-tight">4.8★</span>
+                  <span class="text-xs text-navogo-muted">Unbiased</span>
+                </button>
+                <button type="button" onclick="switchTab('safety')" class="min-h-[82px] bg-white hover:border-navogo-teal/60 rounded-2xl border border-navogo-border p-3 flex flex-col items-center justify-center text-center gap-1 transition">
+                  <i data-lucide="lock" class="w-5 h-5 text-navogo-teal mb-0.5" aria-hidden="true"></i>
+                  <span class="text-xs font-bold text-navogo-ink leading-tight">End-to-end</span>
+                  <span class="text-xs text-navogo-muted">Privacy</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Row 2: Quick Help (3x2 on Mobile, crisp 6x1 horizontal row on Tablet & PC) -->
+            <section>
+              <h2 class="font-display text-base font-bold text-navogo-ink mb-3">Quick Help</h2>
+              <div class="grid grid-cols-3 md:grid-cols-6 gap-2.5 md:gap-3">
+                ${QUICK_CATEGORIES.map(cat => `
+                  <button type="button" onclick="openConnectSheet('${cat.id}')" ${state.isOffline ? 'disabled' : ''} class="min-h-[84px] bg-white hover:border-navogo-teal/60 disabled:opacity-50 active:scale-[0.97] rounded-2xl border border-navogo-border p-3 flex flex-col items-center justify-center text-center gap-2 transition">
+                    <span class="text-2xl leading-none" aria-hidden="true">${cat.emoji}</span>
+                    <span class="text-xs font-semibold text-navogo-ink leading-tight">${cat.label}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </section>
+
+            <!-- Row 3: Available Guides (1-col Mobile showing top 2; 2-col Tablet/PC showing all 4 cleanly) -->
+            <section>
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-display text-base font-bold text-navogo-ink">Available Guides</h2>
+                <button type="button" onclick="switchTab('explore')" class="min-h-[44px] px-2 -mr-2 text-xs font-semibold text-navogo-tealDeep hover:underline">
+                  View All
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${GUIDES.map((g, i) => `
+                  <div class="${i >= 2 ? 'hidden md:block' : ''}">
+                    ${renderGuideCard(g)}
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGuideCard(g, matchPercent = null) {
+      return `
+        <button type="button" onclick="openGuideDetail('${g.id}')" class="w-full h-full text-left bg-white hover:border-navogo-teal/60 active:scale-[0.99] rounded-2xl border border-navogo-border p-4 transition">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-full ${g.avatarBg} font-display font-bold text-sm flex items-center justify-center shrink-0 ring-2 ${g.online ? 'ring-navogo-teal' : 'ring-navogo-border'}" aria-hidden="true">
+              ${g.initials}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold text-navogo-ink truncate">${escapeHtml(g.name)}</span>
+                <i data-lucide="shield-check" class="w-4 h-4 text-navogo-teal shrink-0" aria-label="Verified Guide"></i>
+                ${matchPercent ? `<span class="ml-auto text-xs font-semibold text-navogo-tealDeep bg-navogo-tealTint px-2 py-0.5 rounded-full">${matchPercent}%</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 text-xs text-navogo-muted mt-0.5">
+                <i data-lucide="star" class="w-3.5 h-3.5 text-navogo-gold fill-navogo-gold shrink-0" aria-hidden="true"></i>
+                <span class="font-semibold text-navogo-ink">${g.rating}</span>
+                <span aria-hidden="true">·</span>
+                <span class="truncate">${g.languages.join(', ')}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                ${g.tags.map(t => `<span class="text-xs font-medium text-navogo-ink bg-navogo-secondary px-2.5 py-0.5 rounded-full">${escapeHtml(t)}</span>`).join('')}
+                ${!g.online ? `<span class="text-xs font-medium text-navogo-muted ml-1">Async only</span>` : ''}
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-navogo-muted shrink-0" aria-hidden="true"></i>
+          </div>
+        </button>
+      `;
+    }
+
+    // =========================================================================
+    // 5. GUIDE DETAIL (Mobile: Bottom Sheet | Tablet & PC: Centered Modal)
+    // =========================================================================
+    function openGuideDetail(guideId) {
+      const g = GUIDES.find(x => x.id === guideId);
+      if (!g) return;
+
+      const primaryCtaLabel = g.online ? 'Connect Live' : 'Message Async';
+
+      openOverlayContainer(`
+        <div class="fixed inset-0 bg-navogo-navy/45 backdrop-blur-[2px] flex items-end md:items-center md:justify-center md:p-6" onclick="closeOverlay(event)">
+          <div role="dialog" aria-modal="true" aria-labelledby="guide-sheet-title" class="sheet-panel w-full md:max-w-lg bg-white rounded-t-3xl md:rounded-3xl border-t md:border border-navogo-border px-5 pt-3 md:pt-5 pb-safe-sheet md:pb-5 max-h-[88dvh] overflow-y-auto no-scrollbar shadow-2xl animate-sheet" onclick="event.stopPropagation()">
+            <div class="md:hidden w-10 h-1 bg-navogo-border rounded-full mx-auto mb-3" aria-hidden="true"></div>
+
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3.5">
+                <div class="w-14 h-14 rounded-full ${g.avatarBg} font-display font-bold text-lg flex items-center justify-center shrink-0 ring-2 ${g.online ? 'ring-navogo-teal' : 'ring-navogo-border'}" aria-hidden="true">
+                  ${g.initials}
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <h2 id="guide-sheet-title" class="font-display text-lg font-bold text-navogo-ink">${escapeHtml(g.name)}</h2>
+                    <i data-lucide="shield-check" class="w-4 h-4 text-navogo-teal" aria-hidden="true"></i>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs text-navogo-muted">
+                    <i data-lucide="star" class="w-3.5 h-3.5 text-navogo-gold fill-navogo-gold" aria-hidden="true"></i>
+                    <span class="font-semibold text-navogo-ink">${g.rating}</span>
+                    <span>(${g.reviews})</span>
+                    <span aria-hidden="true">·</span>
+                    <span>${g.languages.join(', ')}</span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" onclick="closeOverlay()" aria-label="Close guide profile" class="w-11 h-11 -mr-2 -mt-1 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg transition shrink-0">
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <p class="text-sm text-navogo-ink/85 leading-relaxed mt-4">${escapeHtml(g.bio)}</p>
+
+            <div class="mt-4 space-y-3.5">
+              <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-navogo-muted">Local Specialties</h3>
+                <div class="flex flex-wrap gap-2 mt-1.5">
+                  ${g.hobbies.map(h => `<span class="text-xs font-medium text-navogo-ink bg-navogo-secondary px-3 py-1 rounded-full">${escapeHtml(h)}</span>`).join('')}
+                </div>
+              </div>
+              <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-navogo-muted">Supported Modes</h3>
+                <div class="flex flex-wrap gap-2 mt-1.5">
+                  ${g.modes.map(m => `<span class="text-xs font-semibold text-navogo-tealDeep bg-navogo-tealTint px-3 py-1 rounded-full">${escapeHtml(m)}</span>`).join('')}
+                </div>
+                <p class="text-xs text-navogo-muted mt-2">${escapeHtml(g.accessibilityNote)}</p>
+              </div>
+            </div>
+
+            <div class="mt-4 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5 grid grid-cols-3 gap-2 text-center">
+              <div>
+                <div class="text-sm font-bold text-navogo-ink">S$6</div>
+                <div class="text-xs text-navogo-muted">15m Rescue</div>
+              </div>
+              <div class="border-x border-navogo-border">
+                <div class="text-sm font-bold text-navogo-ink">S$20</div>
+                <div class="text-xs text-navogo-muted">Pre-Trip</div>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-navogo-ink">S$22</div>
+                <div class="text-xs text-navogo-muted">Day Pass</div>
+              </div>
+            </div>
+
+            <div class="mt-5 flex gap-2.5">
+              <button type="button" onclick="openConnectSheet('${g.categories[0]}', '${g.id}')" ${state.isOffline ? 'disabled' : ''} class="flex-1 min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 disabled:bg-navogo-subtle disabled:text-navogo-muted text-navogo-navy text-sm font-bold py-3 px-3 rounded-xl transition">
+                ${primaryCtaLabel}
+              </button>
+              <button type="button" onclick="closeOverlay(); state.plan.selectedGuideId='${g.id}'; switchTab('plan');" class="flex-1 min-h-[48px] bg-white hover:bg-navogo-bg border border-navogo-border text-navogo-ink text-sm font-semibold py-3 px-3 rounded-xl transition">
+                Co-Plan Trip
+              </button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 6. LIVE SESSION FLOW (Mobile: Stacked 100dvh | Tablet & PC: Split Workspace)
+    // =========================================================================
+    let connectConfig = {
+      category: 'Food',
+      mode: 'Video + GPS',
+      gps: true,
+      preferredGuideId: null
+    };
+
+    function openConnectSheet(category = 'Food', preferredGuideId = null) {
+      if (state.isOffline) {
+        showToast('Connect requires data. Opening Offline Support instead.', 'error');
+        openOfflineDrawer('hawker');
+        return;
+      }
+      const preferred = GUIDES.find(g => g.id === preferredGuideId);
+      const defaultMode = (category === 'Route' || category === 'Food') ? 'Video + GPS' : 'Live Chat';
+      const allowedMode = preferred && !preferred.modes.includes(defaultMode) ? 'Live Chat' : defaultMode;
+
+      connectConfig = {
+        category,
+        mode: allowedMode,
+        gps: allowedMode === 'Video + GPS' || category === 'Route',
+        preferredGuideId
+      };
+      renderConnectSheet();
+    }
+
+    function renderConnectSheet() {
+      const preferred = GUIDES.find(g => g.id === connectConfig.preferredGuideId);
+      const priceLabel = state.dayPassActive
+        ? `<span class="text-navogo-tealDeep font-semibold">Included with Active Day Pass</span>`
+        : `<span class="text-navogo-ink font-semibold">On-Demand S$6 / 15 min</span> <span class="text-navogo-muted">· 80% to guide</span>`;
+
+      const modes = [
+        { id: 'Live Chat', icon: 'message-square' },
+        { id: 'Voice Call', icon: 'phone' },
+        { id: 'Video + GPS', icon: 'video' }
+      ];
+
+      openOverlayContainer(`
+        <div class="fixed inset-0 bg-navogo-navy/45 backdrop-blur-[2px] flex items-end md:items-center md:justify-center md:p-6" onclick="closeOverlay(event)">
+          <div role="dialog" aria-modal="true" aria-labelledby="connect-sheet-title" class="sheet-panel w-full md:max-w-lg bg-white rounded-t-3xl md:rounded-3xl border-t md:border border-navogo-border px-5 pt-3 md:pt-5 pb-safe-sheet md:pb-5 max-h-[90dvh] overflow-y-auto no-scrollbar shadow-2xl animate-sheet" onclick="event.stopPropagation()">
+            <div class="md:hidden w-10 h-1 bg-navogo-border rounded-full mx-auto mb-3" aria-hidden="true"></div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 id="connect-sheet-title" class="font-display text-lg font-bold text-navogo-ink">Find Help Nearby</h2>
+              <button type="button" onclick="closeOverlay()" aria-label="Close connection setup" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg">
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            ${preferred ? `
+              <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-navogo-tealTint flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-full bg-white text-navogo-ink text-xs font-bold flex items-center justify-center shrink-0 ring-1 ring-navogo-teal">${preferred.initials}</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-navogo-ink truncate">Connecting with ${escapeHtml(preferred.name)}</div>
+                    <div class="text-xs text-navogo-tealDeep">${preferred.online ? 'Live Now' : 'Async Text Chat Only'}</div>
+                  </div>
+                </div>
+                <button type="button" onclick="connectConfig.preferredGuideId=null; renderConnectSheet();" class="min-h-[36px] px-2.5 text-xs font-semibold text-navogo-tealDeep hover:underline shrink-0">
+                  Change
+                </button>
+              </div>
+            ` : ''}
+
+            <fieldset class="mb-4">
+              <legend class="text-xs font-semibold text-navogo-muted uppercase tracking-wider mb-2">Topic</legend>
+              <div class="flex flex-wrap gap-2">
+                ${QUICK_CATEGORIES.map(c => {
+                  const selected = connectConfig.category === c.id;
+                  return `
+                    <button type="button" aria-pressed="${selected}" onclick="connectConfig.category='${c.id}'; renderConnectSheet();" class="min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold transition ${
+                      selected
+                        ? 'bg-navogo-navy text-white'
+                        : 'bg-navogo-secondary text-navogo-ink hover:bg-navogo-secondary/80'
+                    }">${c.label}</button>
+                  `;
+                }).join('')}
+              </div>
+            </fieldset>
+
+            <fieldset class="mb-4">
+              <legend class="text-xs font-semibold text-navogo-muted uppercase tracking-wider mb-2">Mode</legend>
+              <div class="grid grid-cols-3 gap-2">
+                ${modes.map(m => {
+                  const supported = !preferred || preferred.modes.includes(m.id);
+                  const selected = connectConfig.mode === m.id;
+                  return `
+                    <button type="button" ${!supported ? 'disabled' : ''} aria-pressed="${selected}" onclick="connectConfig.mode='${m.id}'; renderConnectSheet();" class="min-h-[64px] p-2.5 rounded-xl border text-center flex flex-col items-center justify-center gap-1.5 transition ${
+                      !supported
+                        ? 'bg-navogo-bg border-navogo-border text-navogo-muted opacity-50 cursor-not-allowed'
+                        : selected
+                          ? 'bg-navogo-tealTint border-navogo-teal text-navogo-ink'
+                          : 'bg-white border-navogo-border text-navogo-ink hover:bg-navogo-bg'
+                    }">
+                      <i data-lucide="${m.icon}" class="w-4 h-4 ${selected ? 'text-navogo-tealDeep' : 'text-navogo-muted'}" aria-hidden="true"></i>
+                      <span class="text-xs font-semibold leading-tight">${m.id}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              ${preferred && !preferred.online ? `<p class="text-xs text-navogo-muted mt-1.5">${escapeHtml(preferred.name)} supports Text Chat & Pre-Trip plans. Tap "Change" for voice/video.</p>` : ''}
+            </fieldset>
+
+            <button type="button" role="switch" aria-checked="${connectConfig.gps}" onclick="connectConfig.gps = !connectConfig.gps; renderConnectSheet();" class="w-full min-h-[60px] mb-4 bg-navogo-bg hover:bg-navogo-subtle rounded-2xl border border-navogo-border p-3.5 flex items-center justify-between gap-3 text-left transition">
+              <div>
+                <div class="text-sm font-semibold text-navogo-ink">Share Live Location</div>
+                <div class="text-xs text-navogo-muted">Session-only · Auto-clears when call ends</div>
+              </div>
+              <div class="w-12 h-7 rounded-full transition-colors p-0.5 shrink-0 ${connectConfig.gps ? 'bg-navogo-teal' : 'bg-slate-300'}" aria-hidden="true">
+                <div class="w-6 h-6 rounded-full bg-white shadow-xs transition-transform ${connectConfig.gps ? 'translate-x-5' : 'translate-x-0'}"></div>
+              </div>
+            </button>
+
+            <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-navogo-tealTint text-xs">
+              ${priceLabel}
+            </div>
+
+            <button type="button" onclick="startMatching()" class="w-full min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3.5 rounded-xl transition">
+              ${preferred ? `Connect with ${escapeHtml(preferred.name)}` : 'Match with Local Guide'}
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    // Step B: Matching State
+    function startMatching() {
+      const preferred = GUIDES.find(g => g.id === connectConfig.preferredGuideId);
+      openOverlayContainer(`
+        <div role="dialog" aria-modal="true" aria-label="Matching with local guide" class="fixed inset-0 h-app bg-navogo-navy text-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center animate-sheet">
+          <div class="relative w-24 h-24 flex items-center justify-center mb-6" aria-hidden="true">
+            <div class="absolute inset-0 rounded-full bg-navogo-teal/30 animate-radar"></div>
+            <div class="w-16 h-16 rounded-full bg-navogo-teal text-navogo-navy flex items-center justify-center shadow-lg relative z-10">
+              <i data-lucide="compass" class="w-8 h-8"></i>
+            </div>
+          </div>
+          <h2 class="font-display text-xl font-bold text-[#F8FAFC]">${preferred ? `Connecting to ${escapeHtml(preferred.name)}...` : 'Matching with a verified local...'}</h2>
+          <p class="text-sm text-[#F8FAFC]/75 mt-1.5">Finding the best ${escapeHtml(connectConfig.category)} guide in ${escapeHtml(state.city)}</p>
+          <p class="text-xs text-navogo-teal mt-3">${connectConfig.gps ? 'Session-only GPS ready' : 'Location sharing off — describe landmarks in chat'}</p>
+          <button type="button" onclick="cancelMatching()" class="mt-8 min-h-[48px] px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[#F8FAFC] text-sm font-semibold transition">
+            Cancel Matching
+          </button>
+        </div>
+      `);
+
+      state.matchingTimeoutId = setTimeout(() => {
+        state.matchingTimeoutId = null;
+        let guide = GUIDES.find(g => g.id === connectConfig.preferredGuideId);
+        if (!guide) {
+          guide = GUIDES.find(g => g.online && g.categories.includes(connectConfig.category) && g.modes.includes(connectConfig.mode))
+            || GUIDES.find(g => g.online)
+            || GUIDES[0];
+        }
+        launchLiveSession(guide);
+      }, 1200);
+    }
+
+    function cancelMatching(fromPopState = false) {
+      if (state.matchingTimeoutId) {
+        clearTimeout(state.matchingTimeoutId);
+        state.matchingTimeoutId = null;
+      }
+      if (fromPopState) {
+        closeOverlay(null, true);
+      } else {
+        renderConnectSheet();
+        showToast('Matching cancelled');
+      }
+    }
+
+    // Step C: Active Live Session (Locked 100dvh on Mobile, Split Map+Chat Workspace on Tablet & PC)
+    function launchLiveSession(guide) {
+      const greetings = {
+        Food: `Hi! I'm ${guide.name}. I see you're near Chinatown / Maxwell Food Centre! Are you looking for a specific hawker dish or avoiding spice?`,
+        Route: `Hey there, I'm ${guide.name}! Google Maps can get tricky in these shophouse alleys. Tell me which exit or landmark you see right now.`,
+        Etiquette: `Hi! I'm ${guide.name}. Happy to help with local Singapore etiquette—whether it's hawker 'chope' culture, kopi lingo, or temple norms!`,
+        'Hidden Gems': `Hello! I'm ${guide.name}. Ready to skip the tourist crowds? Tell me your vibe and I'll drop a pin to a real local spot nearby.`,
+        'Photo Help': `Hi! I'm ${guide.name}. I know the exact shophouse corners and lighting angles around here—what kind of shot are you going for?`,
+        Other: `Hi! I'm ${guide.name}, your remote local guide in Singapore. How can I help you right now?`
+      };
+
+      state.activeSession = {
+        guide,
+        category: connectConfig.category,
+        mode: connectConfig.mode,
+        gpsEnabled: connectConfig.gps,
+        seconds: 0,
+        muted: false,
+        camOff: false,
+        speakerOn: true,
+        pinDropped: true,
+        isTyping: false,
+        confirmingEnd: false,
+        messages: [
+          { sender: 'guide', text: greetings[connectConfig.category] || greetings.Other, time: getCurrentTimeLabel() }
+        ],
+        timerId: null
+      };
+
+      renderLiveSession();
+      state.activeSession.timerId = setInterval(() => {
+        if (!state.activeSession) return;
+        state.activeSession.seconds++;
+        const el = document.getElementById('session-timer');
+        if (el) el.textContent = formatTime(state.activeSession.seconds);
+      }, 1000);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderCallControlsHtml(s) {
+      return `
+        <div class="flex items-center justify-center gap-3">
+          <button type="button" onclick="state.activeSession.muted=!state.activeSession.muted; renderLiveSession();" aria-label="${s.muted ? 'Unmute microphone' : 'Mute microphone'}" aria-pressed="${s.muted}" class="w-12 h-12 rounded-full border flex items-center justify-center transition ${s.muted ? 'bg-red-50 border-red-300 text-navogo-danger' : 'bg-navogo-bg border-navogo-border text-navogo-ink'}">
+            <i data-lucide="${s.muted ? 'mic-off' : 'mic'}" class="w-5 h-5" aria-hidden="true"></i>
+          </button>
+          ${s.mode === 'Video + GPS' ? `
+            <button type="button" onclick="state.activeSession.camOff=!state.activeSession.camOff; renderLiveSession();" aria-label="${s.camOff ? 'Turn camera on' : 'Turn camera off'}" aria-pressed="${s.camOff}" class="w-12 h-12 rounded-full border flex items-center justify-center transition ${s.camOff ? 'bg-red-50 border-red-300 text-navogo-danger' : 'bg-navogo-bg border-navogo-border text-navogo-ink'}">
+              <i data-lucide="${s.camOff ? 'video-off' : 'video'}" class="w-5 h-5" aria-hidden="true"></i>
+            </button>
+          ` : ''}
+          <button type="button" onclick="state.activeSession.speakerOn=!state.activeSession.speakerOn; renderLiveSession();" aria-label="${s.speakerOn ? 'Mute speaker' : 'Enable speaker'}" aria-pressed="${s.speakerOn}" class="w-12 h-12 rounded-full border flex items-center justify-center transition ${s.speakerOn ? 'bg-navogo-tealTint border-navogo-teal text-navogo-tealDeep' : 'bg-navogo-bg border-navogo-border text-navogo-ink'}">
+            <i data-lucide="${s.speakerOn ? 'volume-2' : 'volume-x'}" class="w-5 h-5" aria-hidden="true"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderLiveSession() {
+      const s = state.activeSession;
+      if (!s) return;
+      const isCallHud = s.mode === 'Voice Call' || s.mode === 'Video + GPS';
+
+      openOverlayContainer(`
+        <div role="dialog" aria-modal="true" aria-label="Live guide session with ${escapeHtml(s.guide.name)}" class="fixed inset-0 h-app bg-navogo-bg flex flex-col overflow-hidden">
+          <!-- Session Top Bar (Always pinned at top of 100dvh) -->
+          <div class="bg-navogo-navy text-[#F8FAFC] pt-safe pb-3 shrink-0">
+            <div class="max-w-6xl mx-auto px-4 md:px-6 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-white/15 text-white font-display font-bold text-xs flex items-center justify-center shrink-0 ring-2 ring-navogo-teal" aria-hidden="true">
+                  ${s.guide.initials}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-bold text-[#F8FAFC] truncate">${escapeHtml(s.guide.name)}</span>
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-navogo-teal shrink-0" aria-hidden="true"></i>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-xs text-[#F8FAFC]/75">
+                    <span class="w-1.5 h-1.5 rounded-full bg-navogo-teal animate-pulse" aria-hidden="true"></span>
+                    <span id="session-timer" class="font-mono font-semibold text-[#F8FAFC]">${formatTime(s.seconds)}</span>
+                    <span class="truncate">· ${escapeHtml(s.category)}</span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" onclick="promptEndLiveSession()" class="min-h-[44px] min-w-[72px] bg-navogo-danger hover:bg-red-700 text-white text-xs font-semibold px-4 py-2 rounded-full transition shrink-0">
+                End
+              </button>
+            </div>
+          </div>
+
+          <!-- Adaptive Workspace: Stacked on Mobile (<768px), 2-Column Map + Chat Split on Tablet & PC -->
+          <div class="flex-1 min-h-0 w-full max-w-6xl mx-auto flex flex-col md:grid md:grid-cols-12 md:p-5 md:gap-5 overflow-hidden">
+
+            <!-- Left Column (Map + Mode Switcher + Desktop Call Controls) -->
+            <div class="shrink-0 md:col-span-5 flex flex-col md:bg-white md:rounded-2xl md:border md:border-navogo-border md:overflow-hidden">
+              <!-- Street Map (Compact on mobile/short screens, full-height panel on Tablet/PC) -->
+              <div class="relative h-36 sm:h-44 md:h-auto md:flex-1 md:min-h-[240px] bg-navogo-subtle border-b border-navogo-border overflow-hidden">
+                <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Street map showing South Bridge Road, Chinatown MRT, and a walking route to Maxwell Food Centre" class="w-full h-full block">
+                  <rect width="400" height="220" fill="#EDF0F3" />
+                  <rect x="20" y="18" width="95" height="65" rx="6" fill="#DCE3EB" />
+                  <rect x="135" y="18" width="120" height="65" rx="6" fill="#DCE3EB" />
+                  <rect x="275" y="18" width="105" height="65" rx="6" fill="#DCE3EB" />
+                  <rect x="20" y="112" width="95" height="82" rx="6" fill="#DCE3EB" />
+                  <rect x="135" y="112" width="120" height="82" rx="6" fill="#DFF5F1" stroke="#28BDA4" stroke-width="1.2" stroke-dasharray="3 2" />
+                  <rect x="275" y="112" width="105" height="82" rx="6" fill="#DCE3EB" />
+                  <path d="M0 98 L400 98" stroke="#FFFFFF" stroke-width="14" />
+                  <path d="M125 0 L125 220" stroke="#FFFFFF" stroke-width="12" />
+                  <path d="M265 0 L265 220" stroke="#FFFFFF" stroke-width="12" />
+                  <text x="145" y="156" fill="#0E2239" font-size="10" font-weight="600" font-family="DM Sans">Maxwell Food Centre</text>
+                  <text x="28" y="54" fill="#5E738D" font-size="9" font-weight="500" font-family="DM Sans">South Bridge Rd</text>
+                  <text x="282" y="54" fill="#5E738D" font-size="9" font-weight="500" font-family="DM Sans">Chinatown MRT</text>
+                  ${s.gpsEnabled ? `<path d="M72 98 L125 98 L125 148 L165 148" fill="none" stroke="#28BDA4" stroke-width="2.5" stroke-dasharray="4 4" stroke-linecap="round" />` : ''}
+                  ${s.gpsEnabled ? `
+                    <circle cx="72" cy="98" r="10" fill="#28BDA4" opacity="0.25" />
+                    <circle cx="72" cy="98" r="5" fill="#0B213D" stroke="#FFFFFF" stroke-width="2" />
+                  ` : ''}
+                  ${s.pinDropped ? `
+                    <g transform="translate(165, 134)">
+                      <circle cx="0" cy="0" r="7" fill="#28BDA4" stroke="#FFFFFF" stroke-width="2" />
+                      <circle cx="0" cy="0" r="2.2" fill="#0B213D" />
+                    </g>
+                  ` : ''}
+                </svg>
+
+                <button type="button" onclick="toggleSessionGps()" aria-pressed="${s.gpsEnabled}" class="absolute top-2 left-2 min-h-[40px] md:min-h-[44px] px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm border flex items-center gap-2 transition ${
+                  s.gpsEnabled ? 'bg-white text-navogo-ink border-navogo-border' : 'bg-navogo-navy text-white border-navogo-navy'
+                }">
+                  <span class="w-2 h-2 rounded-full ${s.gpsEnabled ? 'bg-navogo-teal animate-pulse' : 'bg-slate-400'}" aria-hidden="true"></span>
+                  <span>GPS: ${s.gpsEnabled ? 'ON' : 'OFF'}</span>
+                </button>
+                <button type="button" onclick="recenterPin()" class="absolute bottom-2 right-2 min-h-[40px] md:min-h-[44px] bg-white hover:bg-navogo-bg text-navogo-ink border border-navogo-border text-xs font-semibold px-3 py-1.5 rounded-full shadow-sm">
+                  Recenter Pin
+                </button>
+              </div>
+
+              <!-- Mode Switcher Bar -->
+              <div class="bg-white border-b md:border-b-0 border-navogo-border px-3 py-2 shrink-0">
+                <div role="group" aria-label="Session communication mode" class="flex gap-1 bg-navogo-bg p-1 rounded-xl">
+                  ${['Live Chat', 'Voice Call', 'Video + GPS'].map(m => {
+                    const supported = s.guide.modes.includes(m);
+                    const active = s.mode === m;
+                    return `
+                      <button type="button" ${!supported ? 'disabled' : ''} aria-pressed="${active}" onclick="state.activeSession.mode='${m}'; renderLiveSession();" class="flex-1 min-h-[38px] px-2 py-1.5 rounded-lg text-xs font-semibold transition ${
+                        !supported
+                          ? 'text-navogo-muted/50 cursor-not-allowed'
+                          : active
+                            ? 'bg-white text-navogo-ink shadow-xs'
+                            : 'text-navogo-muted hover:text-navogo-ink'
+                      }">${m.replace(' + GPS', '')}</button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Tablet & PC Call Controls (Docked neatly under map on md:+) -->
+              ${isCallHud ? `
+                <div class="hidden md:block bg-white border-t border-navogo-border px-4 py-3.5 shrink-0">
+                  ${renderCallControlsHtml(s)}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Right Column (Chat Thread + Quick Prompts + Composer — strictly flex-1 min-h-0) -->
+            <div class="flex-1 min-h-0 md:col-span-7 flex flex-col md:bg-white md:rounded-2xl md:border md:border-navogo-border overflow-hidden">
+              <div id="chat-messages" aria-live="polite" class="flex-1 min-h-0 overflow-y-auto no-scrollbar p-4 space-y-3">
+                ${!s.gpsEnabled ? `
+                  <div class="bg-navogo-secondary rounded-xl px-3.5 py-2.5 text-xs text-navogo-ink">
+                    Live GPS is off. Type a nearby sign or MRT exit so ${escapeHtml(s.guide.name)} can guide you.
+                  </div>
+                ` : ''}
+                ${s.messages.map(msg => `
+                  <div class="flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}">
+                    <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                      msg.sender === 'user'
+                        ? 'bg-navogo-navy text-[#F8FAFC] rounded-br-sm'
+                        : 'bg-white md:bg-navogo-bg border border-navogo-border text-navogo-ink rounded-bl-sm'
+                    }">
+                      ${escapeHtml(msg.text)}
+                    </div>
+                    <span class="text-xs text-navogo-muted mt-1 px-1">${escapeHtml(msg.time || '')}</span>
+                  </div>
+                `).join('')}
+                ${s.isTyping ? `
+                  <div class="flex items-start">
+                    <div class="bg-white md:bg-navogo-bg border border-navogo-border text-navogo-muted rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs flex items-center gap-2">
+                      <span>${escapeHtml(s.guide.name)} is typing</span>
+                      <span class="inline-flex gap-1" aria-hidden="true">
+                        <span class="typing-dot w-1.5 h-1.5 rounded-full bg-navogo-teal"></span>
+                        <span class="typing-dot w-1.5 h-1.5 rounded-full bg-navogo-teal"></span>
+                        <span class="typing-dot w-1.5 h-1.5 rounded-full bg-navogo-teal"></span>
+                      </span>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Composer Footer (Always visible inside 100dvh!) -->
+              <div class="bg-white border-t border-navogo-border px-3 pt-2.5 pb-safe md:pb-3 shrink-0 space-y-2">
+                ${isCallHud ? `
+                  <div class="md:hidden pb-1.5 border-b border-navogo-border/60">
+                    ${renderCallControlsHtml(s)}
+                  </div>
+                ` : ''}
+
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                  ${[
+                    'What should I order at Maxwell?',
+                    'Google Maps is confused, which exit?',
+                    'Is this a tourist trap?',
+                    'How do I order less spicy?'
+                  ].map(prompt => `
+                    <button type="button" onclick="sendChatMessage('${prompt.replace(/'/g, "\\'")}')" class="shrink-0 min-h-[38px] text-xs font-medium text-navogo-ink bg-navogo-secondary hover:bg-navogo-secondary/80 px-3.5 py-1.5 rounded-full transition">
+                      ${prompt}
+                    </button>
+                  `).join('')}
+                </div>
+
+                <form onsubmit="handleChatSubmit(event)" class="flex items-center gap-2">
+                  <label for="chat-input" class="sr-only">Message ${escapeHtml(s.guide.name)}</label>
+                  <input id="chat-input" type="text" enterkeyhint="send" autocomplete="off" placeholder="Ask ${escapeHtml(s.guide.name)} anything..." class="flex-1 min-h-[48px] bg-navogo-bg border border-navogo-border rounded-xl px-3.5 py-2.5 text-base text-navogo-ink placeholder:text-navogo-muted focus:outline-none focus:border-navogo-teal" />
+                  <button type="submit" aria-label="Send message" class="w-12 h-12 rounded-xl bg-navogo-teal hover:bg-navogo-teal/90 text-navogo-navy flex items-center justify-center shrink-0 transition">
+                    <i data-lucide="send" class="w-5 h-5" aria-hidden="true"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          ${s.confirmingEnd ? `
+            <div class="fixed inset-0 bg-navogo-navy/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
+              <div role="alertdialog" aria-modal="true" aria-labelledby="end-confirm-title" class="w-full max-w-sm bg-white rounded-3xl border border-navogo-border p-5 shadow-xl animate-sheet">
+                <h3 id="end-confirm-title" class="font-display text-base font-bold text-navogo-ink">End live session?</h3>
+                <p class="text-sm text-navogo-muted mt-1.5">This will end your session with ${escapeHtml(s.guide.name)} and immediately clear your shared GPS location.</p>
+                <div class="mt-5 flex gap-2.5">
+                  <button type="button" onclick="state.activeSession.confirmingEnd=false; renderLiveSession();" class="flex-1 min-h-[48px] bg-navogo-secondary text-navogo-ink text-sm font-semibold rounded-xl">
+                    Keep Talking
+                  </button>
+                  <button type="button" onclick="endLiveSession()" class="flex-1 min-h-[48px] bg-navogo-danger hover:bg-red-700 text-white text-sm font-semibold rounded-xl">
+                    End Session
+                  </button>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `);
+
+      const chatBox = document.getElementById('chat-messages');
+      if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function promptEndLiveSession() {
+      if (!state.activeSession) return;
+      state.activeSession.confirmingEnd = true;
+      renderLiveSession();
+    }
+
+    function toggleSessionGps() {
+      if (!state.activeSession) return;
+      state.activeSession.gpsEnabled = !state.activeSession.gpsEnabled;
+      renderLiveSession();
+      showToast(state.activeSession.gpsEnabled ? 'Live GPS sharing enabled' : 'Live GPS paused for privacy');
+    }
+
+    function recenterPin() {
+      if (!state.activeSession) return;
+      state.activeSession.pinDropped = true;
+      renderLiveSession();
+      showToast('Recentered on Maxwell Food Centre pin');
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      if (!input || !input.value.trim()) return;
+      sendChatMessage(input.value.trim());
+    }
+
+    function sendChatMessage(text) {
+      if (!state.activeSession) return;
+      state.activeSession.messages.push({ sender: 'user', text, time: getCurrentTimeLabel() });
+      state.activeSession.isTyping = true;
+      renderLiveSession();
+
+      setTimeout(() => {
+        if (!state.activeSession) return;
+        const lower = text.toLowerCase();
+        let reply = `Great question! As a local, I'd recommend walking 2 minutes past the main tourist strip—prices drop by 40% and the taste is way more authentic. Want me to drop a pin?`;
+        if (lower.includes('maxwell') || lower.includes('order')) {
+          reply = `Skip the 45-min Tian Tian line! Walk 3 stalls right to Ah Tai Hainanese Chicken Rice (Stall #01-07)—same heritage recipe, S$5, and zero wait. Grab a Kopi O Kosong (black coffee, no sugar) from Stall #01-68!`;
+        } else if (lower.includes('exit') || lower.includes('google') || lower.includes('confused')) {
+          reply = `I see your dot on South Bridge Rd! Take Exit A from Chinatown MRT, walk straight past the Buddha Tooth Relic Temple, and cross at the traffic light—Maxwell is right in front of you.`;
+        } else if (lower.includes('trap')) {
+          reply = `Good catch—if a menu has photos outside with a promoter waving you in and dishes over S$18, it's a tourist trap. Authentic hawker meals here are S$4–S$7. Walk one block east with me!`;
+        } else if (lower.includes('spicy')) {
+          reply = `Just tell the auntie or uncle "Bu yao la" (Mandarin) or "No chilli please!" Most hawkers are super friendly and will put the sambal on the side.`;
+        }
+        state.activeSession.isTyping = false;
+        state.activeSession.messages.push({ sender: 'guide', text: reply, time: getCurrentTimeLabel() });
+        renderLiveSession();
+      }, 650);
+    }
+
+    // Step D: Session Summary & Rating Modal
+    let pendingRating = 5;
+    let pendingUnbiased = true;
+
+    function endLiveSession() {
+      const s = state.activeSession;
+      if (!s) return;
+      if (s.timerId) clearInterval(s.timerId);
+      const durationText = formatTime(s.seconds);
+      const guide = s.guide;
+      const category = s.category;
+      state.activeSession = null;
+      pendingRating = 5;
+      pendingUnbiased = true;
+
+      renderRatingModal(guide, category, durationText);
+    }
+
+    function renderRatingModal(guide, category, durationText) {
+      openOverlayContainer(`
+        <div class="fixed inset-0 bg-navogo-navy/50 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeOverlay(event)">
+          <div role="dialog" aria-modal="true" aria-labelledby="rating-modal-title" class="w-full max-w-sm bg-white rounded-3xl border border-navogo-border p-5 shadow-2xl max-h-[92dvh] overflow-y-auto no-scrollbar animate-sheet" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-navogo-muted">Session Summary</span>
+              <button type="button" onclick="closeOverlay()" aria-label="Skip rating and close" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg">
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="bg-navogo-tealTint rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 mb-4">
+              <i data-lucide="shield-check" class="w-5 h-5 text-navogo-tealDeep shrink-0" aria-hidden="true"></i>
+              <div>
+                <div class="text-xs font-bold text-navogo-ink">Session-Only GPS Terminated</div>
+                <div class="text-xs text-navogo-tealDeep">Your location data has been cleared.</div>
+              </div>
+            </div>
+
+            <div class="text-center">
+              <div class="w-12 h-12 rounded-full ${guide.avatarBg} font-display font-bold text-sm flex items-center justify-center mx-auto mb-2 ring-2 ring-navogo-teal" aria-hidden="true">
+                ${guide.initials}
+              </div>
+              <h3 id="rating-modal-title" class="font-display text-base font-bold text-navogo-ink">Session with ${escapeHtml(guide.name)}</h3>
+              <p class="text-xs text-navogo-muted mt-0.5">${escapeHtml(category)} · Duration ${escapeHtml(durationText)}</p>
+            </div>
+
+            <div class="mt-4 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5 text-xs space-y-1.5">
+              <div class="flex justify-between gap-2">
+                <span class="text-navogo-muted">Your Total</span>
+                <span class="font-bold text-navogo-ink">${state.dayPassActive ? 'S$0.00 (Day Pass)' : 'S$6.00'}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-navogo-tealDeep font-medium">${state.dayPassActive ? 'NavoGO Payout to Guide' : 'Direct to Local Guide (80%)'}</span>
+                <span class="text-navogo-tealDeep font-semibold">S$4.80</span>
+              </div>
+            </div>
+
+            <div class="mt-4 text-center">
+              <div class="text-xs font-semibold text-navogo-muted mb-2">Rate your local experience</div>
+              <div class="flex justify-center gap-2">
+                ${[1, 2, 3, 4, 5].map(n => `
+                  <button type="button" aria-label="Rate ${n} out of 5 stars" aria-pressed="${n <= pendingRating}" onclick="pendingRating=${n}; renderRatingModal(GUIDES.find(g=>g.id==='${guide.id}'), '${category}', '${durationText}');" class="w-11 h-11 rounded-full flex items-center justify-center hover:bg-navogo-bg transition active:scale-90">
+                    <i data-lucide="star" class="w-6 h-6 ${n <= pendingRating ? 'text-navogo-gold fill-navogo-gold' : 'text-navogo-border'}" aria-hidden="true"></i>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <button type="button" role="checkbox" aria-checked="${pendingUnbiased}" onclick="pendingUnbiased=!pendingUnbiased; renderRatingModal(GUIDES.find(g=>g.id==='${guide.id}'), '${category}', '${durationText}');" class="mt-4 w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between text-xs transition ${
+              pendingUnbiased ? 'bg-navogo-tealTint border-navogo-teal text-navogo-ink' : 'bg-navogo-bg border-navogo-border text-navogo-ink'
+            }">
+              <span class="font-semibold">Unbiased & authentic local advice</span>
+              <i data-lucide="${pendingUnbiased ? 'check-square' : 'square'}" class="w-5 h-5 text-navogo-tealDeep shrink-0" aria-hidden="true"></i>
+            </button>
+
+            <div class="mt-4 flex flex-col gap-2">
+              <button type="button" onclick="submitSessionRating('${guide.id}', '${category}', '${durationText}')" class="w-full min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 text-navogo-navy text-sm font-bold py-3 rounded-xl transition">
+                Submit & Save to History
+              </button>
+              <button type="button" onclick="closeOverlay()" class="w-full min-h-[44px] text-navogo-muted hover:text-navogo-ink text-xs font-semibold py-2 rounded-xl transition">
+                Skip for Now
+              </button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitSessionRating(guideId, category, duration) {
+      const guide = GUIDES.find(g => g.id === guideId);
+      state.sessionHistory.unshift({
+        guideName: guide.name,
+        category,
+        duration,
+        rating: pendingRating,
+        unbiased: pendingUnbiased,
+        date: 'Today'
+      });
+      persistState();
+      closeOverlay();
+      showToast('Thanks! Session saved to your Profile.');
+    }
+
+    // =========================================================================
+    // 7. OFFLINE SUPPORT (Mobile: Bottom Sheet | Tablet & PC: Centered Modal)
+    // =========================================================================
+    function openOfflineDrawer(tab = 'hawker') {
+      let content = '';
+      if (tab === 'hawker') {
+        content = `
+          <div class="space-y-3 text-sm">
+            <div class="bg-navogo-bg rounded-2xl p-3.5 border border-navogo-border">
+              <div class="font-bold text-navogo-ink mb-1.5">☕ Kopi & Teh Ordering Lingo</div>
+              <ul class="space-y-1.5 text-navogo-ink/80 text-xs">
+                <li><strong>Kopi</strong> = Coffee + condensed milk</li>
+                <li><strong>Kopi O</strong> = Black coffee + sugar</li>
+                <li><strong>Kopi O Kosong</strong> = Black coffee, no sugar</li>
+                <li><strong>Kopi C</strong> = Coffee + evaporated milk</li>
+                <li><strong>Siew Dai</strong> = Less sweet · <strong>Peng</strong> = Iced</li>
+              </ul>
+            </div>
+            <div class="bg-navogo-bg rounded-2xl p-3.5 border border-navogo-border">
+              <div class="font-bold text-navogo-ink mb-1">🧻 Tissue Packet "Chope" Etiquette</div>
+              <p class="text-navogo-ink/80 text-xs leading-relaxed">A tissue packet or umbrella on a hawker table means the seat is reserved ("choped"). Respect it and look for an empty table!</p>
+            </div>
+            <div class="bg-navogo-bg rounded-2xl p-3.5 border border-navogo-border">
+              <div class="font-bold text-navogo-ink mb-1">🍽️ Mandatory Tray Return</div>
+              <p class="text-navogo-ink/80 text-xs leading-relaxed">Always return your tray and crockery to the designated return station after eating—it's required by law in Singapore.</p>
+            </div>
+          </div>
+        `;
+      } else if (tab === 'dialects') {
+        content = `
+          <div class="space-y-2.5 text-xs">
+            ${[
+              { phrase: 'Da Bao (打包)', meaning: 'Takeaway / To-go (Mandarin/Cantonese)' },
+              { phrase: 'Bu Yao La (不要辣)', meaning: 'No spicy, please (Mandarin)' },
+              { phrase: 'Terima Kasih', meaning: 'Thank you (Malay)' },
+              { phrase: 'Auntie / Uncle', meaning: 'Polite way to address older hawkers' },
+              { phrase: 'Can or not?', meaning: 'Singlish for "Is this possible?"' }
+            ].map(item => `
+              <div class="bg-navogo-bg rounded-2xl p-3.5 border border-navogo-border flex justify-between items-center gap-3">
+                <span class="font-bold text-navogo-tealDeep text-sm">${item.phrase}</span>
+                <span class="text-navogo-muted text-right">${item.meaning}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        content = `
+          <div class="space-y-3 text-xs">
+            <div class="text-xs font-medium text-navogo-muted">Offline 2-Hour Heritage Walk · No Mobile Data Needed</div>
+            ${[
+              { step: '1', title: 'Chinatown MRT (Exit A)', desc: 'Walk along Pagoda Street, then turn right onto South Bridge Road.' },
+              { step: '2', title: 'Buddha Tooth Relic Temple', desc: 'Free entry. Cover shoulders & knees (free sarongs at entrance).' },
+              { step: '3', title: 'Maxwell Food Centre', desc: 'Lunch stop: Try Ah Tai Chicken Rice (S$5) or Fuzhou Oyster Cake (S$2.50).' },
+              { step: '4', title: 'Tiong Bahru Art Deco Walk', desc: '15-min stroll to pre-war flats, indie bookshops, and local bakeries.' }
+            ].map(s => `
+              <div class="flex gap-3 items-start bg-navogo-bg rounded-2xl p-3.5 border border-navogo-border">
+                <span class="w-6 h-6 rounded-full bg-navogo-navy text-white text-xs font-bold flex items-center justify-center shrink-0">${s.step}</span>
+                <div>
+                  <div class="font-bold text-navogo-ink text-sm">${s.title}</div>
+                  <p class="text-xs text-navogo-muted mt-0.5 leading-relaxed">${s.desc}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      openOverlayContainer(`
+        <div class="fixed inset-0 bg-navogo-navy/45 backdrop-blur-[2px] flex items-end md:items-center md:justify-center md:p-6" onclick="closeOverlay(event)">
+          <div role="dialog" aria-modal="true" aria-labelledby="offline-drawer-title" class="sheet-panel w-full md:max-w-lg bg-white rounded-t-3xl md:rounded-3xl border-t md:border border-navogo-border px-5 pt-3 md:pt-5 pb-safe-sheet md:pb-5 max-h-[86dvh] flex flex-col shadow-2xl animate-sheet" onclick="event.stopPropagation()">
+            <div class="md:hidden w-10 h-1 bg-navogo-border rounded-full mx-auto mb-2.5" aria-hidden="true"></div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 id="offline-drawer-title" class="font-display text-base font-bold text-navogo-ink">Offline Support</h2>
+              <button type="button" onclick="closeOverlay()" aria-label="Close offline support" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg">
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div role="tablist" class="grid grid-cols-3 gap-1 bg-navogo-bg p-1 rounded-xl mb-4 shrink-0">
+              <button type="button" role="tab" aria-selected="${tab === 'hawker'}" onclick="openOfflineDrawer('hawker')" class="min-h-[44px] py-2 rounded-lg text-xs font-semibold transition ${tab === 'hawker' ? 'bg-white text-navogo-ink shadow-xs' : 'text-navogo-muted'}">Hawker 101</button>
+              <button type="button" role="tab" aria-selected="${tab === 'dialects'}" onclick="openOfflineDrawer('dialects')" class="min-h-[44px] py-2 rounded-lg text-xs font-semibold transition ${tab === 'dialects' ? 'bg-white text-navogo-ink shadow-xs' : 'text-navogo-muted'}">Dialects</button>
+              <button type="button" role="tab" aria-selected="${tab === 'trail'}" onclick="openOfflineDrawer('trail')" class="min-h-[44px] py-2 rounded-lg text-xs font-semibold transition ${tab === 'trail' ? 'bg-white text-navogo-ink shadow-xs' : 'text-navogo-muted'}">Mini-Trail</button>
+            </div>
+            <div class="overflow-y-auto no-scrollbar pb-2">${content}</div>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 8. TAB 2: PLAN (Mobile: Stacked + Dock | Desktop: 2-Col Form + Sticky Card)
+    // =========================================================================
+    function renderPlanTab() {
+      const matchedGuides = GUIDES.map(g => {
+        const overlap = state.plan.selectedVibes.filter(v => g.vibes.includes(v)).length;
+        const pct = Math.min(99, 72 + overlap * 12);
+        return { ...g, matchPercent: pct };
+      }).sort((a, b) => b.matchPercent - a.matchPercent);
+
+      const selectedGuide = GUIDES.find(g => g.id === state.plan.selectedGuideId) || GUIDES[0];
+
+      return `
+        <div class="max-w-5xl mx-auto px-4 md:px-6 pt-5 md:pt-7 space-y-5">
+          <div>
+            <span class="text-xs font-semibold text-navogo-tealDeep bg-navogo-tealTint px-2.5 py-0.5 rounded-full">Async Co-Planning</span>
+            <h1 class="font-display text-xl md:text-2xl font-bold text-navogo-ink mt-2">Pre-Trip Co-Planner</h1>
+            <p class="text-sm text-navogo-muted mt-1">Share your vibe before landing. A verified local crafts your personal non-touristy plan.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:items-start">
+            <!-- Left Column: Trip Preferences -->
+            <section class="lg:col-span-7 bg-white rounded-2xl border border-navogo-border p-4 md:p-5 space-y-5">
+              <fieldset>
+                <legend class="text-sm font-bold text-navogo-ink mb-2.5">1. Select Your Trip Vibe</legend>
+                <div class="flex flex-wrap gap-2">
+                  ${VIBE_OPTIONS.map(v => {
+                    const active = state.plan.selectedVibes.includes(v);
+                    return `
+                      <button type="button" aria-pressed="${active}" onclick="togglePlanVibe('${v}')" class="min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold transition ${
+                        active ? 'bg-navogo-navy text-white' : 'bg-navogo-secondary text-navogo-ink hover:bg-navogo-secondary/80'
+                      }">${v}</button>
+                    `;
+                  }).join('')}
+                </div>
+              </fieldset>
+
+              <fieldset class="pt-1">
+                <legend class="text-sm font-bold text-navogo-ink mb-2.5">2. Trip Length (${state.plan.days} ${state.plan.days === 1 ? 'Day' : 'Days'})</legend>
+                <div class="grid grid-cols-5 gap-2">
+                  ${[1, 2, 3, 4, 5].map(d => `
+                    <button type="button" aria-pressed="${state.plan.days === d}" onclick="state.plan.days=${d}; renderCurrentTab();" class="min-h-[44px] py-2 rounded-xl text-sm font-semibold border transition ${
+                      state.plan.days === d ? 'bg-navogo-tealTint border-navogo-teal text-navogo-ink' : 'bg-navogo-bg border-navogo-border text-navogo-ink'
+                    }">${d}D</button>
+                  `).join('')}
+                </div>
+              </fieldset>
+
+              <div class="pt-1">
+                <label for="plan-intent-input" class="block text-sm font-bold text-navogo-ink">3. Notes for Your Guide (Optional)</label>
+                <input id="plan-intent-input" type="text" enterkeyhint="done" value="${escapeHtml(state.plan.intent)}" oninput="state.plan.intent=this.value" placeholder="e.g., No spicy food, first time in SG, love coffee" class="mt-2 w-full min-h-[48px] bg-navogo-bg border border-navogo-border rounded-xl px-3.5 py-2.5 text-base text-navogo-ink placeholder:text-navogo-muted focus:outline-none focus:border-navogo-teal" />
+              </div>
+            </section>
+
+            <!-- Right Column: Guide Selection + Desktop Sticky Booking CTA -->
+            <section class="lg:col-span-5 space-y-4">
+              <div>
+                <div class="flex items-center justify-between mb-2.5">
+                  <h2 class="font-display text-sm font-bold text-navogo-ink">Choose Your Local Guide</h2>
+                  <span class="text-xs text-navogo-muted">Tap to select</span>
+                </div>
+                <div role="radiogroup" aria-label="Choose a guide for your co-planned itinerary" class="space-y-2.5">
+                  ${matchedGuides.map(g => {
+                    const isSelected = state.plan.selectedGuideId === g.id;
+                    return `
+                      <button type="button" role="radio" aria-checked="${isSelected}" onclick="state.plan.selectedGuideId='${g.id}'; renderCurrentTab();" class="w-full text-left min-h-[64px] bg-white rounded-2xl border p-3.5 transition ${
+                        isSelected ? 'border-navogo-teal ring-1 ring-navogo-teal bg-navogo-tealTint/40' : 'border-navogo-border hover:border-navogo-teal/60'
+                      }">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-full ${g.avatarBg} font-display font-bold text-xs flex items-center justify-center shrink-0 ring-2 ${isSelected ? 'ring-navogo-teal' : 'ring-transparent'}" aria-hidden="true">${g.initials}</div>
+                            <div class="min-w-0">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-sm font-bold text-navogo-ink">${escapeHtml(g.name)}</span>
+                                <span class="text-xs font-semibold text-navogo-tealDeep bg-navogo-tealTint px-2 py-0.5 rounded-full">${g.matchPercent}% Match</span>
+                              </div>
+                              <div class="text-xs text-navogo-muted mt-0.5 truncate">${g.tags.join(' · ')}</div>
+                            </div>
+                          </div>
+                          <i data-lucide="${isSelected ? 'check-circle-2' : 'circle'}" class="w-5 h-5 shrink-0 ${isSelected ? 'text-navogo-teal' : 'text-navogo-border'}" aria-hidden="true"></i>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- Desktop Inline Checkout Card (Hidden below lg where sticky bottom dock is active) -->
+              <div class="hidden lg:block bg-white rounded-2xl border border-navogo-border p-4 space-y-3">
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-navogo-muted">Selected Guide</span>
+                  <span class="font-bold text-navogo-ink">${escapeHtml(selectedGuide.name)}</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-navogo-muted">Flat Fee (80% to guide)</span>
+                  <span class="font-bold text-navogo-ink">S$20.00</span>
+                </div>
+                <button type="button" onclick="openPlanConfirmModal()" class="w-full min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3 px-4 rounded-xl transition">
+                  Request Plan with ${escapeHtml(selectedGuide.name)} · S$20
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function togglePlanVibe(vibe) {
+      const idx = state.plan.selectedVibes.indexOf(vibe);
+      if (idx >= 0) {
+        if (state.plan.selectedVibes.length <= 1) {
+          showToast('Select at least 1 trip vibe for your guide.');
+          return;
+        }
+        state.plan.selectedVibes.splice(idx, 1);
+      } else {
+        state.plan.selectedVibes.push(vibe);
+      }
+      renderCurrentTab();
+    }
+
+    function openPlanConfirmModal() {
+      const guide = GUIDES.find(g => g.id === state.plan.selectedGuideId) || GUIDES[0];
+      openOverlayContainer(`
+        <div class="fixed inset-0 bg-navogo-navy/50 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeOverlay(event)">
+          <div role="dialog" aria-modal="true" aria-labelledby="plan-confirm-title" class="w-full max-w-sm bg-white rounded-3xl border border-navogo-border p-5 shadow-2xl animate-sheet" onclick="event.stopPropagation()">
+            <h2 id="plan-confirm-title" class="font-display text-base font-bold text-navogo-ink">Confirm Co-Planned Itinerary</h2>
+            <p class="text-sm text-navogo-muted mt-1">Review your booking details before payment.</p>
+            <div class="mt-4 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5 text-xs space-y-2">
+              <div class="flex justify-between gap-2"><span class="text-navogo-muted">Guide</span><span class="font-bold text-navogo-ink">${escapeHtml(guide.name)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-navogo-muted">Trip</span><span class="font-semibold text-navogo-ink">${state.plan.days}-Day ${escapeHtml(state.city)}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-navogo-muted">Vibes</span><span class="font-semibold text-navogo-ink text-right">${escapeHtml(state.plan.selectedVibes.join(', '))}</span></div>
+              <div class="pt-2 border-t border-navogo-border flex justify-between gap-2 text-sm">
+                <span class="font-semibold text-navogo-ink">Total Due</span>
+                <span class="font-bold text-navogo-ink">S$20.00</span>
+              </div>
+              <div class="text-xs text-navogo-tealDeep">S$16.00 (80%) goes directly to ${escapeHtml(guide.name)}. Free cancellation within 2 hours.</div>
+            </div>
+            <div class="mt-5 flex gap-2.5">
+              <button type="button" onclick="closeOverlay()" class="flex-1 min-h-[48px] bg-navogo-secondary text-navogo-ink text-sm font-semibold rounded-xl">Cancel</button>
+              <button type="button" onclick="generateCustomPlan()" class="flex-1 min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 text-navogo-navy text-sm font-bold rounded-xl">Confirm · S$20</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function generateCustomPlan() {
+      const guide = GUIDES.find(g => g.id === state.plan.selectedGuideId) || GUIDES[0];
+      const newPlan = {
+        id: Date.now(),
+        title: `${state.plan.days}-Day Authentic ${state.city} Plan`,
+        guideName: guide.name,
+        vibes: [...state.plan.selectedVibes],
+        intent: state.plan.intent.trim() || 'First-time visitor seeking genuine local spots',
+        date: 'Created Today'
+      };
+      state.savedPlans.unshift(newPlan);
+      persistState();
+      openPlanPreviewModal(newPlan);
+      showToast('Custom local itinerary saved to My Trip!');
+    }
+
+    function openPlanPreviewModal(plan) {
+      openOverlayContainer(`
+        <div class="fixed inset-0 bg-navogo-navy/45 backdrop-blur-[2px] flex items-end md:items-center md:justify-center md:p-6" onclick="closeOverlay(event)">
+          <div role="dialog" aria-modal="true" aria-labelledby="plan-preview-title" class="sheet-panel w-full md:max-w-lg bg-white rounded-t-3xl md:rounded-3xl border-t md:border border-navogo-border px-5 pt-3 md:pt-5 pb-safe-sheet md:pb-5 max-h-[88dvh] overflow-y-auto no-scrollbar shadow-2xl animate-sheet" onclick="event.stopPropagation()">
+            <div class="md:hidden w-10 h-1 bg-navogo-border rounded-full mx-auto mb-3" aria-hidden="true"></div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-navogo-tealDeep bg-navogo-tealTint px-2.5 py-0.5 rounded-full">Co-Planned by ${escapeHtml(plan.guideName)}</span>
+              <button type="button" onclick="closeOverlay()" aria-label="Close itinerary preview" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg">
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+              </button>
+            </div>
+            <h2 id="plan-preview-title" class="font-display text-lg font-bold text-navogo-ink">${escapeHtml(plan.title)}</h2>
+            <p class="text-xs text-navogo-muted mt-1">Tailored for: ${escapeHtml(plan.vibes.join(' · '))}</p>
+            ${plan.intent ? `
+              <div class="mt-2.5 bg-navogo-tealTint rounded-xl px-3.5 py-2.5 text-xs text-navogo-ink">
+                <strong>Your note:</strong> "${escapeHtml(plan.intent)}"
+              </div>
+            ` : ''}
+
+            <div class="mt-4 space-y-3 text-sm">
+              ${[
+                { time: 'Morning · 08:30', spot: 'Tiong Bahru Market (2nd Floor)', price: 'S$4.50', tip: 'Skip tourist cafes. Order Chwee Kueh (#02-05) & Kopi C Siew Dai. Sit near the breezy outer corridor.' },
+                { time: 'Lunch · 12:30', spot: 'Maxwell Food Centre', price: 'S$5.00', tip: 'Go to Ah Tai Chicken Rice (#01-07) instead of the 45-min tourist queue. Ask for "no chilli" if needed.' },
+                { time: 'Afternoon · 15:00', spot: 'Kampong Glam Back-Alleys', price: 'Free', tip: 'Explore Haji Lane murals before 4 PM, then duck into Arab Street textile shops for authentic heritage.' },
+                { time: 'Evening · 19:00', spot: 'Old Airport Road Food Centre', price: 'S$6.50', tip: 'True local supper hub. Try Lao Fu Zi Char Kway Teow & fresh sugarcane juice with lemon.' }
+              ].map(slot => `
+                <div class="bg-navogo-bg rounded-2xl border border-navogo-border p-3.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-navogo-tealDeep">${slot.time}</span>
+                    <span class="text-xs font-semibold text-navogo-ink bg-white px-2 py-0.5 rounded-full border border-navogo-border">Est. ${slot.price}</span>
+                  </div>
+                  <div class="font-bold text-navogo-ink mt-1">${slot.spot}</div>
+                  <p class="text-xs text-navogo-muted mt-1 leading-relaxed">${slot.tip}</p>
+                </div>
+              `).join('')}
+            </div>
+
+            <button type="button" onclick="closeOverlay()" class="mt-4 w-full min-h-[48px] bg-navogo-navy hover:bg-navogo-navy/90 text-white text-sm font-semibold py-3 rounded-xl">
+              Done · Saved in Profile
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 9. TAB 3: EXPLORE (1-Col Mobile -> 2-Col Tablet & PC Grid)
+    // =========================================================================
+    function getFilteredExploreGuides() {
+      const q = state.exploreSearch.trim().toLowerCase();
+      return GUIDES.filter(g => {
+        const matchesSearch = !q ||
+          g.name.toLowerCase().includes(q) ||
+          g.tags.some(t => t.toLowerCase().includes(q)) ||
+          g.languages.some(l => l.toLowerCase().includes(q));
+        if (!matchesSearch) return false;
+        if (state.exploreFilter === 'All') return true;
+        if (state.exploreFilter === 'Live Now') return g.online;
+        if (state.exploreFilter === 'Pre-Trip') return g.modes.includes('Pre-Trip');
+        return g.categories.includes(state.exploreFilter);
+      });
+    }
+
+    function renderExploreResultsHtml() {
+      const filtered = getFilteredExploreGuides();
+      if (filtered.length > 0) {
+        return filtered.map(g => renderGuideCard(g)).join('');
+      }
+      return `
+        <div class="md:col-span-2 bg-white rounded-2xl border border-navogo-border p-6 text-center space-y-3">
+          <p class="text-sm font-medium text-navogo-ink">No guides match "${escapeHtml(state.exploreSearch || state.exploreFilter)}".</p>
+          <button type="button" onclick="resetExploreFilters()" class="min-h-[44px] px-4 py-2 rounded-xl bg-navogo-tealTint text-navogo-tealDeep text-xs font-semibold">
+            Reset Search & Filters
+          </button>
+        </div>
+      `;
+    }
+
+    function handleExploreSearchInput(value) {
+      state.exploreSearch = value;
+      const resultsEl = document.getElementById('explore-results');
+      if (resultsEl) {
+        resultsEl.innerHTML = renderExploreResultsHtml();
+        lucide.createIcons();
+      }
+      const clearBtn = document.getElementById('explore-search-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !value);
+    }
+
+    function clearExploreSearch() {
+      const input = document.getElementById('explore-search-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      handleExploreSearchInput('');
+    }
+
+    function resetExploreFilters() {
+      state.exploreSearch = '';
+      state.exploreFilter = 'All';
+      renderCurrentTab();
+    }
+
+    function renderExploreTab() {
+      const filters = ['All', 'Live Now', 'Pre-Trip', 'Food', 'Route', 'Etiquette', 'Hidden Gems', 'Photo Help'];
+
+      return `
+        <div class="max-w-5xl mx-auto px-4 md:px-6 pt-5 md:pt-7 space-y-5">
+          <div class="md:flex md:items-center md:justify-between md:gap-4 space-y-3 md:space-y-0">
+            <h1 class="font-display text-xl md:text-2xl font-bold text-navogo-ink">Explore Local Guides</h1>
+
+            <div class="relative md:w-80">
+              <label for="explore-search-input" class="sr-only">Search guides by name, language, or specialty</label>
+              <i data-lucide="search" class="w-4 h-4 text-navogo-muted absolute left-4 top-4 pointer-events-none" aria-hidden="true"></i>
+              <input id="explore-search-input" type="search" enterkeyhint="search" autocomplete="off" value="${escapeHtml(state.exploreSearch)}" oninput="handleExploreSearchInput(this.value)" placeholder="Search name, language, or food..." class="w-full min-h-[48px] bg-white border border-navogo-border rounded-xl pl-11 pr-12 py-2.5 text-base text-navogo-ink placeholder:text-navogo-muted focus:outline-none focus:border-navogo-teal" />
+              <button type="button" id="explore-search-clear" onclick="clearExploreSearch()" aria-label="Clear search" class="${state.exploreSearch ? '' : 'hidden'} absolute right-1 top-0.5 w-11 h-11 rounded-xl flex items-center justify-center text-navogo-muted hover:bg-navogo-bg">
+                <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${filters.map(f => {
+              const active = state.exploreFilter === f;
+              return `
+                <button type="button" aria-pressed="${active}" onclick="state.exploreFilter='${f}'; renderCurrentTab();" class="shrink-0 min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold transition ${
+                  active ? 'bg-navogo-navy text-white' : 'bg-white text-navogo-ink border border-navogo-border hover:bg-navogo-bg'
+                }">${f}</button>
+              `;
+            }).join('')}
+          </div>
+
+          <div id="explore-results" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${renderExploreResultsHtml()}
+          </div>
+
+          <section class="pt-2">
+            <h2 class="font-display text-sm font-bold text-navogo-ink mb-2.5">Offline Cheat Sheets</h2>
+            <div class="grid grid-cols-3 gap-3">
+              <button type="button" onclick="openOfflineDrawer('hawker')" class="min-h-[84px] bg-white rounded-2xl border border-navogo-border p-3 text-center hover:border-navogo-teal/60 transition flex flex-col items-center justify-center gap-1.5">
+                <span class="text-xl leading-none" aria-hidden="true">☕</span>
+                <div class="text-xs font-bold text-navogo-ink">Hawker 101</div>
+              </button>
+              <button type="button" onclick="openOfflineDrawer('dialects')" class="min-h-[84px] bg-white rounded-2xl border border-navogo-border p-3 text-center hover:border-navogo-teal/60 transition flex flex-col items-center justify-center gap-1.5">
+                <span class="text-xl leading-none" aria-hidden="true">💬</span>
+                <div class="text-xs font-bold text-navogo-ink">Dialects</div>
+              </button>
+              <button type="button" onclick="openOfflineDrawer('trail')" class="min-h-[84px] bg-white rounded-2xl border border-navogo-border p-3 text-center hover:border-navogo-teal/60 transition flex flex-col items-center justify-center gap-1.5">
+                <span class="text-xl leading-none" aria-hidden="true">🚶</span>
+                <div class="text-xs font-bold text-navogo-ink">Mini-Trail</div>
+              </button>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. TAB 4: PROFILE (Adaptive 2-Column Layout on Tablet & PC)
+    // =========================================================================
+    function renderProfileTab() {
+      return `
+        <div class="max-w-5xl mx-auto px-4 md:px-6 pt-5 md:pt-7 space-y-5">
+          <div class="md:flex md:items-center md:justify-between gap-4 space-y-3 md:space-y-0">
+            <h1 class="font-display text-xl md:text-2xl font-bold text-navogo-ink">Profile & Trust</h1>
+            <div role="tablist" aria-label="Profile sections" class="grid grid-cols-3 gap-1 bg-navogo-secondary p-1 rounded-2xl w-full md:w-96">
+              <button type="button" role="tab" aria-selected="${state.profileSegment === 'tourist'}" onclick="state.profileSegment='tourist'; renderCurrentTab();" class="min-h-[44px] py-2 rounded-xl text-xs font-semibold transition ${
+                state.profileSegment === 'tourist' ? 'bg-white text-navogo-ink shadow-xs' : 'text-navogo-muted'
+              }">My Trip</button>
+              <button type="button" role="tab" aria-selected="${state.profileSegment === 'safety'}" onclick="state.profileSegment='safety'; renderCurrentTab();" class="min-h-[44px] py-2 rounded-xl text-xs font-semibold transition ${
+                state.profileSegment === 'safety' ? 'bg-white text-navogo-ink shadow-xs' : 'text-navogo-muted'
+              }">Safety & SOS</button>
+              <button type="button" role="tab" aria-selected="${state.profileSegment === 'guide'}" onclick="state.profileSegment='guide'; renderCurrentTab();" class="min-h-[44px] py-2 rounded-xl text-xs font-semibold transition ${
+                state.profileSegment === 'guide' ? 'bg-white text-navogo-ink shadow-xs' : 'text-navogo-muted'
+              }">Be a Guide</button>
+            </div>
+          </div>
+
+          ${state.profileSegment === 'tourist'
+            ? renderTouristProfile()
+            : state.profileSegment === 'safety'
+              ? renderSafetySection()
+              : renderGuidePortal()}
+        </div>
+      `;
+    }
+
+    function renderTouristProfile() {
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <section class="md:col-span-5 bg-white rounded-2xl border border-navogo-border p-4 md:p-5">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display text-sm font-bold text-navogo-ink">Full-Day Companion Pass</h2>
+                <p class="text-xs text-navogo-muted mt-0.5">Unlimited chat + 45m live calls · S$22/day</p>
+              </div>
+              <button type="button" onclick="handleDayPassClick()" class="min-h-[44px] px-4 py-2 rounded-full text-xs font-bold transition shrink-0 ${
+                state.dayPassActive ? 'bg-navogo-navy text-white' : 'bg-navogo-teal text-navogo-navy hover:bg-navogo-teal/90'
+              }">
+                ${state.dayPassActive ? 'Active ✓' : 'Get Pass'}
+              </button>
+            </div>
+            <p class="text-xs text-navogo-muted mt-2.5">${state.dayPassActive ? 'Your pass is active today — live rescues are covered at S$0.' : 'Covers all live sessions for 24 hours with zero per-call charges.'}</p>
+          </section>
+
+          <div class="md:col-span-7 space-y-5">
+            <section>
+              <h2 class="font-display text-sm font-bold text-navogo-ink mb-2">My Saved Plans (${state.savedPlans.length})</h2>
+              ${state.savedPlans.length === 0 ? `
+                <div class="bg-white rounded-2xl border border-navogo-border p-5 text-center space-y-2.5">
+                  <p class="text-sm text-navogo-muted">No pre-trip plans yet.</p>
+                  <button type="button" onclick="switchTab('plan')" class="min-h-[44px] px-4 py-2 rounded-xl bg-navogo-tealTint text-xs font-semibold text-navogo-tealDeep">
+                    Create a Co-Planned Itinerary
+                  </button>
+                </div>
+              ` : `
+                <div class="space-y-2">
+                  ${state.savedPlans.map((p, idx) => `
+                    <button type="button" onclick="openPlanPreviewModal(state.savedPlans[${idx}])" class="w-full text-left min-h-[60px] bg-white hover:border-navogo-teal/60 rounded-2xl border border-navogo-border p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <div class="text-sm font-bold text-navogo-ink">${escapeHtml(p.title)}</div>
+                        <div class="text-xs text-navogo-muted mt-0.5">By ${escapeHtml(p.guideName)} · ${escapeHtml(p.date)}</div>
+                      </div>
+                      <i data-lucide="chevron-right" class="w-4 h-4 text-navogo-muted shrink-0" aria-hidden="true"></i>
+                    </button>
+                  `).join('')}
+                </div>
+              `}
+            </section>
+
+            <section>
+              <h2 class="font-display text-sm font-bold text-navogo-ink mb-2">Past Live Sessions (${state.sessionHistory.length})</h2>
+              ${state.sessionHistory.length === 0 ? `
+                <div class="bg-white rounded-2xl border border-navogo-border p-5 text-center space-y-2.5">
+                  <p class="text-sm text-navogo-muted">Completed live sessions will appear here.</p>
+                  <button type="button" onclick="openConnectSheet('Food')" class="min-h-[44px] px-4 py-2 rounded-xl bg-navogo-secondary text-xs font-semibold text-navogo-ink">
+                    Start Your First Live Session
+                  </button>
+                </div>
+              ` : `
+                <div class="space-y-2">
+                  ${state.sessionHistory.map(s => `
+                    <div class="bg-white rounded-2xl border border-navogo-border p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <div class="text-sm font-bold text-navogo-ink">${escapeHtml(s.guideName)} · ${escapeHtml(s.category)}</div>
+                        <div class="text-xs text-navogo-muted mt-0.5">${escapeHtml(s.date)} · ${escapeHtml(s.duration)}</div>
+                      </div>
+                      <div class="flex items-center gap-1 text-sm font-bold text-navogo-ink shrink-0">
+                        <i data-lucide="star" class="w-3.5 h-3.5 text-navogo-gold fill-navogo-gold" aria-hidden="true"></i> ${s.rating}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleDayPassClick() {
+      if (state.dayPassActive) {
+        openOverlayContainer(`
+          <div class="fixed inset-0 bg-navogo-navy/50 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeOverlay(event)">
+            <div role="dialog" aria-modal="true" aria-labelledby="pass-cancel-title" class="w-full max-w-sm bg-white rounded-3xl border border-navogo-border p-5 shadow-2xl animate-sheet" onclick="event.stopPropagation()">
+              <h2 id="pass-cancel-title" class="font-display text-base font-bold text-navogo-ink">Deactivate Day Pass?</h2>
+              <p class="text-sm text-navogo-muted mt-1.5">Future live sessions will revert to standard pay-per-session pricing (S$6 / 15 min).</p>
+              <div class="mt-5 flex gap-2.5">
+                <button type="button" onclick="closeOverlay()" class="flex-1 min-h-[48px] bg-navogo-secondary text-navogo-ink text-sm font-semibold rounded-xl">Keep Active</button>
+                <button type="button" onclick="confirmToggleDayPass()" class="flex-1 min-h-[48px] bg-navogo-danger text-white text-sm font-semibold rounded-xl">Deactivate</button>
+              </div>
+            </div>
+          </div>
+        `);
+      } else {
+        openOverlayContainer(`
+          <div class="fixed inset-0 bg-navogo-navy/50 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeOverlay(event)">
+            <div role="dialog" aria-modal="true" aria-labelledby="pass-buy-title" class="w-full max-w-sm bg-white rounded-3xl border border-navogo-border p-5 shadow-2xl animate-sheet" onclick="event.stopPropagation()">
+              <h2 id="pass-buy-title" class="font-display text-base font-bold text-navogo-ink">Activate Full-Day Pass</h2>
+              <p class="text-sm text-navogo-muted mt-1.5">Unlimited live chat + 45 minutes of voice/video calls with verified Singapore guides for 24 hours.</p>
+              <div class="mt-4 bg-navogo-tealTint rounded-xl p-3.5 flex justify-between items-center text-sm">
+                <span class="font-semibold text-navogo-ink">24-Hour Pass</span>
+                <span class="font-bold text-navogo-ink">S$22.00</span>
+              </div>
+              <div class="mt-5 flex gap-2.5">
+                <button type="button" onclick="closeOverlay()" class="flex-1 min-h-[48px] bg-navogo-secondary text-navogo-ink text-sm font-semibold rounded-xl">Cancel</button>
+                <button type="button" onclick="confirmToggleDayPass()" class="flex-1 min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 text-navogo-navy text-sm font-bold rounded-xl">Confirm · S$22</button>
+              </div>
+            </div>
+          </div>
+        `);
+      }
+    }
+
+    function confirmToggleDayPass() {
+      state.dayPassActive = !state.dayPassActive;
+      persistState();
+      closeOverlay();
+      renderCurrentTab();
+      showToast(state.dayPassActive ? 'Full-Day Companion Pass Activated!' : 'Day Pass deactivated');
+    }
+
+    function renderSafetySection() {
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+          <div class="space-y-4">
+            <section class="bg-white rounded-2xl border border-navogo-border p-4 md:p-5">
+              <h2 class="font-display text-sm font-bold text-navogo-ink mb-2.5">Singapore Emergency Quick-Call</h2>
+              <div class="grid grid-cols-1 gap-2">
+                <a href="tel:999" class="min-h-[52px] bg-red-50 hover:bg-red-100/80 rounded-xl px-3.5 py-2.5 border border-red-200 flex items-center justify-between transition">
+                  <div>
+                    <div class="text-sm font-bold text-navogo-ink">999 · Police</div>
+                    <div class="text-xs text-navogo-muted">Emergency police response</div>
+                  </div>
+                  <span class="text-xs font-semibold text-navogo-danger">Call</span>
+                </a>
+                <a href="tel:995" class="min-h-[52px] bg-red-50 hover:bg-red-100/80 rounded-xl px-3.5 py-2.5 border border-red-200 flex items-center justify-between transition">
+                  <div>
+                    <div class="text-sm font-bold text-navogo-ink">995 · Ambulance & Fire</div>
+                    <div class="text-xs text-navogo-muted">SCDF medical emergencies</div>
+                  </div>
+                  <span class="text-xs font-semibold text-navogo-danger">Call</span>
+                </a>
+                <a href="tel:18007362000" class="min-h-[52px] bg-navogo-bg hover:bg-navogo-secondary/60 rounded-xl px-3.5 py-2.5 border border-navogo-border flex items-center justify-between transition">
+                  <div>
+                    <div class="text-sm font-bold text-navogo-ink">1800-736-2000 · STB Tourist Line</div>
+                    <div class="text-xs text-navogo-muted">Singapore Tourism Board assistance</div>
+                  </div>
+                  <span class="text-xs font-semibold text-navogo-tealDeep">Call</span>
+                </a>
+              </div>
+            </section>
+
+            <section class="bg-white rounded-2xl border border-navogo-border p-4 md:p-5">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h2 class="font-display text-sm font-bold text-navogo-ink">Live GPS Sharing</h2>
+                <span class="text-xs font-semibold text-navogo-ink bg-navogo-secondary px-2.5 py-0.5 rounded-full">OFF</span>
+              </div>
+              <p class="text-xs text-navogo-muted leading-relaxed">
+                Your location is strictly <strong class="text-navogo-ink">session-only</strong> and auto-terminates the second a call ends. All calls stay in-app—personal phone numbers are never shared.
+              </p>
+            </section>
+          </div>
+
+          <div class="space-y-4">
+            <section class="bg-white rounded-2xl border border-navogo-border p-4 md:p-5">
+              <h2 class="font-display text-sm font-bold text-navogo-ink mb-1.5">Strict No-Kickback Policy</h2>
+              <p class="text-xs text-navogo-muted leading-relaxed mb-3">
+                Guides are strictly prohibited from accepting undisclosed merchant commissions. Suspected tourist traps are investigated immediately.
+              </p>
+              <button type="button" onclick="openReportModal()" class="w-full min-h-[48px] bg-navogo-secondary hover:bg-navogo-secondary/80 text-navogo-ink text-sm font-semibold py-2.5 rounded-xl transition">
+                Report an Issue / Tourist Trap
+              </button>
+            </section>
+
+            <section class="bg-white rounded-2xl border border-navogo-border p-4 md:p-5 space-y-3">
+              <h2 class="font-display text-sm font-bold text-navogo-ink">3-Step Guide Verification</h2>
+              ${[
+                { n: '1', title: 'Age 18+ & Background Check', desc: 'Verified local residency, resume, and hobby/specialty tags.' },
+                { n: '2', title: 'Live 10-Min Video Interview & Roleplay', desc: 'Auditions communication warmth, local authenticity, and tech setup.' },
+                { n: '3', title: 'Onboarding Certification & Accessibility', desc: 'Mandatory course, inclusive work-mode matching, and 2-strike quality enforcement.' }
+              ].map(step => `
+                <div class="flex items-start gap-3">
+                  <span class="w-6 h-6 rounded-full bg-navogo-tealTint text-navogo-tealDeep text-xs font-bold flex items-center justify-center shrink-0">${step.n}</span>
+                  <div>
+                    <div class="text-sm font-semibold text-navogo-ink">${step.title}</div>
+                    <div class="text-xs text-navogo-muted mt-0.5">${step.desc}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function openReportModal() {
+      openOverlayContainer(`
+        <div class="fixed inset-0 bg-navogo-navy/45 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeOverlay(event)">
+          <div role="dialog" aria-modal="true" aria-labelledby="report-modal-title" class="w-full max-w-sm bg-white rounded-3xl border border-navogo-border p-5 shadow-2xl animate-sheet" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between">
+              <h3 id="report-modal-title" class="font-display text-base font-bold text-navogo-ink">Report an Issue</h3>
+              <button type="button" onclick="closeOverlay()" aria-label="Close report dialog" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg">
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="text-xs text-navogo-muted mt-1">Our trust team reviews every report within 24 hours.</p>
+            <label for="report-text" class="sr-only">Describe what happened</label>
+            <textarea id="report-text" rows="3" required placeholder="Describe the stall, guide, or issue..." class="mt-3 w-full bg-navogo-bg border border-navogo-border rounded-xl p-3 text-base text-navogo-ink placeholder:text-navogo-muted focus:outline-none focus:border-navogo-teal"></textarea>
+            <p id="report-error" class="hidden text-xs font-medium text-navogo-danger mt-1.5" role="alert">Please describe what happened before submitting.</p>
+            <div class="mt-4 flex gap-2.5">
+              <button type="button" onclick="closeOverlay()" class="flex-1 min-h-[48px] bg-navogo-secondary text-navogo-ink text-sm font-semibold py-2.5 rounded-xl">Cancel</button>
+              <button type="button" onclick="submitSafetyReport()" class="flex-1 min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 text-navogo-navy text-sm font-bold py-2.5 rounded-xl">Submit</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitSafetyReport() {
+      const textarea = document.getElementById('report-text');
+      const err = document.getElementById('report-error');
+      if (!textarea || !textarea.value.trim()) {
+        if (err) err.classList.remove('hidden');
+        if (textarea) textarea.focus();
+        return;
+      }
+      closeOverlay();
+      showToast('Report submitted. Thank you for keeping NavoGO unbiased!');
+    }
+
+    function renderGuidePortal() {
+      if (state.guideAppSubmitted) {
+        const name = state.guideAppData.name.trim() || 'Guide Applicant';
+        return `
+          <div class="max-w-lg mx-auto space-y-4 animate-sheet">
+            <div class="bg-navogo-tealTint rounded-2xl p-4 text-center">
+              <i data-lucide="check-circle-2" class="w-7 h-7 text-navogo-tealDeep mx-auto mb-2" aria-hidden="true"></i>
+              <h2 class="font-display text-base font-bold text-navogo-ink">10-Min Video Interview Booked!</h2>
+              <p class="text-xs font-semibold text-navogo-tealDeep mt-1">${escapeHtml(state.guideAppData.slot || INTERVIEW_SLOTS[0])}</p>
+              <p class="text-xs text-navogo-muted mt-1">Once you complete your roleplay & onboarding module, you'll receive your digital badge:</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border-2 border-navogo-teal/40 p-5 text-center relative overflow-hidden">
+              <div class="inline-block text-xs font-bold uppercase tracking-wider text-navogo-tealDeep bg-navogo-tealTint px-3 py-1 rounded-full mb-3">
+                NavoGO Certified Inclusive Guide
+              </div>
+              <div class="font-display text-lg font-bold text-navogo-ink">${escapeHtml(name)}</div>
+              <div class="text-xs text-navogo-muted mt-0.5">Verified Local Guide · ${escapeHtml(state.city)}</div>
+              <div class="flex flex-wrap justify-center gap-2 mt-3">
+                ${state.guideAppData.modes.map(m => `<span class="text-xs font-medium bg-navogo-secondary text-navogo-ink px-2.5 py-1 rounded-full">${escapeHtml(m)}</span>`).join('')}
+              </div>
+              <div class="mt-4 pt-3 border-t border-navogo-border flex justify-between text-xs font-medium text-navogo-muted">
+                <span>Payout Tier: 80%</span>
+                <span>No-Kickback Certified</span>
+              </div>
+            </div>
+
+            <button type="button" onclick="state.guideAppSubmitted=false; persistState(); renderCurrentTab();" class="w-full min-h-[48px] bg-navogo-secondary text-navogo-ink text-sm font-semibold py-3 rounded-xl">
+              Edit Application Details
+            </button>
+          </div>
+        `;
+      }
+
+      const modeOpts = ['Async Pre-Trip', 'Text Chat', 'Voice Call', 'Video + GPS'];
+      const errs = state.guideAppErrors || {};
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <div class="md:col-span-5 bg-navogo-navy text-[#F8FAFC] rounded-2xl p-5">
+            <span class="text-xs font-semibold text-navogo-teal bg-navogo-teal/15 px-2.5 py-0.5 rounded-full">Inclusive Remote Employment</span>
+            <h2 class="font-display text-lg font-bold text-[#F8FAFC] mt-2.5">Earn 75–80% Guiding From Home</h2>
+            <p class="text-sm text-[#F8FAFC]/75 mt-2 leading-relaxed">
+              Designed for PWDs and locals (18+) who know their city best. Work flexibly via async planning, chat, voice, or video.
+            </p>
+          </div>
+
+          <form onsubmit="submitGuideApplication(event)" novalidate class="md:col-span-7 bg-white rounded-2xl border border-navogo-border p-4 md:p-5 space-y-4">
+            <h3 class="font-display text-sm font-bold text-navogo-ink">Guide Onboarding Application</h3>
+
+            <div>
+              <label for="guide-name-input" class="block text-xs font-semibold text-navogo-ink">Full Name <span class="text-navogo-danger">*</span></label>
+              <input id="guide-name-input" type="text" autocomplete="name" required value="${escapeHtml(state.guideAppData.name)}" oninput="state.guideAppData.name=this.value; state.guideAppErrors.name='';" placeholder="e.g., Alex Lim" aria-invalid="${Boolean(errs.name)}" class="mt-1.5 w-full min-h-[48px] bg-navogo-bg border ${errs.name ? 'border-navogo-danger' : 'border-navogo-border'} rounded-xl px-3.5 py-2.5 text-base text-navogo-ink placeholder:text-navogo-muted focus:outline-none focus:border-navogo-teal" />
+              ${errs.name ? `<p class="text-xs font-medium text-navogo-danger mt-1" role="alert">${errs.name}</p>` : ''}
+            </div>
+
+            <div>
+              <label for="guide-hobbies-input" class="block text-xs font-semibold text-navogo-ink">Local Hobbies & Specialties <span class="text-navogo-danger">*</span></label>
+              <input id="guide-hobbies-input" type="text" required value="${escapeHtml(state.guideAppData.hobbies)}" oninput="state.guideAppData.hobbies=this.value; state.guideAppErrors.hobbies='';" placeholder="e.g., Hawker food, heritage walks, budget tips" aria-invalid="${Boolean(errs.hobbies)}" class="mt-1.5 w-full min-h-[48px] bg-navogo-bg border ${errs.hobbies ? 'border-navogo-danger' : 'border-navogo-border'} rounded-xl px-3.5 py-2.5 text-base text-navogo-ink placeholder:text-navogo-muted focus:outline-none focus:border-navogo-teal" />
+              ${errs.hobbies ? `<p class="text-xs font-medium text-navogo-danger mt-1" role="alert">${errs.hobbies}</p>` : ''}
+            </div>
+
+            <fieldset>
+              <legend class="text-xs font-semibold text-navogo-ink mb-2">Preferred Accessibility Modes</legend>
+              <div class="grid grid-cols-2 gap-2">
+                ${modeOpts.map(m => {
+                  const active = state.guideAppData.modes.includes(m);
+                  return `
+                    <button type="button" role="checkbox" aria-checked="${active}" onclick="toggleGuideAppMode('${m}')" class="min-h-[48px] px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 transition ${
+                      active ? 'bg-navogo-tealTint border-navogo-teal text-navogo-ink' : 'bg-navogo-bg border-navogo-border text-navogo-ink'
+                    }">
+                      <i data-lucide="${active ? 'check-square' : 'square'}" class="w-4 h-4 text-navogo-tealDeep shrink-0" aria-hidden="true"></i>
+                      <span>${m}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </fieldset>
+
+            <div>
+              <label for="guide-slot-select" class="block text-xs font-semibold text-navogo-ink">10-Min Video Roleplay Slot</label>
+              <select id="guide-slot-select" onchange="state.guideAppData.slot=this.value" class="mt-1.5 w-full min-h-[48px] bg-navogo-bg border border-navogo-border rounded-xl px-3.5 py-2.5 text-base text-navogo-ink focus:outline-none focus:border-navogo-teal">
+                ${INTERVIEW_SLOTS.map(slot => `<option value="${escapeHtml(slot)}" ${state.guideAppData.slot === slot ? 'selected' : ''}>${escapeHtml(slot)}</option>`).join('')}
+              </select>
+            </div>
+
+            <button type="submit" class="w-full min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 text-navogo-navy text-sm font-bold py-3.5 rounded-xl transition">
+              Book 10-Min Video Interview
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    function submitGuideApplication(e) {
+      e.preventDefault();
+      const errors = {};
+      if (!state.guideAppData.name.trim()) errors.name = 'Please enter your full name.';
+      if (!state.guideAppData.hobbies.trim()) errors.hobbies = 'Please list at least one local specialty.';
+      state.guideAppErrors = errors;
+
+      if (Object.keys(errors).length > 0) {
+        renderCurrentTab();
+        showToast('Please complete the required fields.', 'error');
+        return;
+      }
+
+      state.guideAppSubmitted = true;
+      persistState();
+      renderCurrentTab();
+      showToast('Video interview slot reserved!');
+    }
+
+    function toggleGuideAppMode(mode) {
+      const idx = state.guideAppData.modes.indexOf(mode);
+      if (idx >= 0) {
+        if (state.guideAppData.modes.length <= 1) {
+          showToast('Keep at least 1 work mode selected.');
+          return;
+        }
+        state.guideAppData.modes.splice(idx, 1);
+      } else {
+        state.guideAppData.modes.push(mode);
+      }
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 11. INITIALIZE APP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateOfflineUI();
+      renderCurrentTab();
+    });
+  </script>
+</body>
+</html>
