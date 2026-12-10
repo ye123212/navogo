@@ -275,7 +275,7 @@
     ];
 
     const SESSION_LENGTHS = [
-      { id: '10m', label: '10 min', summaryLabel: '10-min', minutes: 10, quickChatPrice: 4.90 },
+      { id: '10m', label: '10 min', summaryLabel: '10-min', minutes: 10, quickChatPrice: 4.40 },
       { id: '30m', label: '30 min', summaryLabel: '30-min', minutes: 30, quickChatPrice: 12.90 },
       { id: '1h', label: '1 hour', summaryLabel: '1-hour', minutes: 60, quickChatPrice: 24.90 },
       { id: '3h', label: '3 hours', summaryLabel: '3-hour', minutes: 180, quickChatPrice: 59.90 },
@@ -905,20 +905,14 @@
 
             <!-- Quick Chat Price Strip -->
             <div class="mt-4 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5">
-              <div class="text-xs font-semibold text-navogo-muted text-center mb-2">Quick Chat rates · + S$0.50 booking fee</div>
+              <div class="text-xs font-semibold text-navogo-muted text-center mb-2">Quick Chat rates · + ${fmtSGD(BOOKING_FEE)} booking fee</div>
               <div class="grid grid-cols-3 gap-2 text-center">
-                <div>
-                  <div class="text-sm font-bold text-navogo-ink">S$4.90</div>
-                  <div class="text-xs text-navogo-muted">10 min</div>
-                </div>
-                <div class="border-x border-navogo-border">
-                  <div class="text-sm font-bold text-navogo-ink">S$12.90</div>
-                  <div class="text-xs text-navogo-muted">30 min</div>
-                </div>
-                <div>
-                  <div class="text-sm font-bold text-navogo-ink">S$24.90</div>
-                  <div class="text-xs text-navogo-muted">1 hour</div>
-                </div>
+                ${SESSION_LENGTHS.slice(0, 3).map((len, i) => `
+                  <div class="${i === 1 ? 'border-x border-navogo-border' : ''}">
+                    <div class="text-sm font-bold text-navogo-ink">${fmtSGD(len.quickChatPrice)}</div>
+                    <div class="text-xs text-navogo-muted">${escapeHtml(len.label)}</div>
+                  </div>
+                `).join('')}
               </div>
             </div>
 
