@@ -116,6 +116,20 @@
     .animate-sheet {
       animation: fadeSlideUp 0.22s ease-out forwards;
     }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(22px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-22px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .animate-slide-right {
+      animation: slideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .animate-slide-left {
+      animation: slideInLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
     @keyframes typing-dot {
       0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
       40% { opacity: 1; transform: translateY(-2px); }
@@ -130,6 +144,8 @@
       .animate-radar,
       .animate-pulse,
       .animate-sheet,
+      .animate-slide-right,
+      .animate-slide-left,
       .typing-dot {
         animation: none !important;
       }
@@ -295,6 +311,7 @@
         id: 'weilin',
         name: 'Wei Lin',
         initials: 'WL',
+        avatar: 'avatars/weilin.jpg',
         avatarBg: 'bg-navogo-secondary text-navogo-ink',
         rating: 4.9,
         reviews: 128,
@@ -312,6 +329,7 @@
         id: 'ahmad',
         name: 'Ahmad Rizal',
         initials: 'AR',
+        avatar: 'avatars/ahmad.jpg',
         avatarBg: 'bg-navogo-secondary text-navogo-ink',
         rating: 4.7,
         reviews: 94,
@@ -329,6 +347,7 @@
         id: 'priya',
         name: 'Priya Nair',
         initials: 'PN',
+        avatar: 'avatars/priya.jpg',
         avatarBg: 'bg-navogo-secondary text-navogo-ink',
         rating: 4.9,
         reviews: 152,
@@ -346,6 +365,7 @@
         id: 'jason',
         name: 'Jason Tan',
         initials: 'JT',
+        avatar: 'avatars/jason.jpg',
         avatarBg: 'bg-navogo-subtle text-navogo-ink',
         rating: 4.8,
         reviews: 76,
@@ -756,7 +776,7 @@
               <h2 class="font-display text-base font-bold text-navogo-ink mb-3">Quick Help</h2>
               <div class="grid grid-cols-3 md:grid-cols-6 gap-2.5 md:gap-3">
                 ${QUICK_CATEGORIES.map(cat => `
-                  <button type="button" onclick="openConnectSheet('${cat.id}')" ${state.isOffline ? 'disabled' : ''} class="min-h-[88px] bg-white hover:border-navogo-teal/60 disabled:opacity-50 active:scale-[0.97] rounded-2xl border border-navogo-border p-3 flex flex-col items-center justify-center text-center gap-2 transition">
+                  <button type="button" onclick="openConnectSheet('${cat.id}', null, 2)" ${state.isOffline ? 'disabled' : ''} class="min-h-[88px] bg-white hover:border-navogo-teal/60 disabled:opacity-50 active:scale-[0.97] rounded-2xl border border-navogo-border p-3 flex flex-col items-center justify-center text-center gap-2 transition">
                     <span class="text-2xl leading-none" aria-hidden="true">${cat.emoji}</span>
                     <span class="text-xs font-semibold text-navogo-ink leading-tight">${cat.label}</span>
                   </button>
@@ -790,13 +810,21 @@
       `;
     }
 
+    function renderGuideAvatar(g, sizeClass = 'w-12 h-12', textSizeClass = 'text-sm', ringClass = null) {
+      const ring = ringClass || `ring-2 ${g.online ? 'ring-navogo-teal' : 'ring-navogo-border'}`;
+      return `
+        <div class="relative ${sizeClass} rounded-full ${g.avatarBg} font-display font-bold ${textSizeClass} flex items-center justify-center shrink-0 overflow-hidden ${ring}">
+          <span aria-hidden="true">${escapeHtml(g.initials)}</span>
+          ${g.avatar ? `<img src="${escapeHtml(g.avatar)}" alt="${escapeHtml(g.name)}" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover object-top" />` : ''}
+        </div>
+      `;
+    }
+
     function renderGuideCard(g) {
       return `
         <button type="button" onclick="openGuideDetail('${g.id}')" class="w-full h-full text-left bg-white hover:border-navogo-teal/60 active:scale-[0.99] rounded-2xl border border-navogo-border p-4 transition">
           <div class="flex items-center gap-3.5">
-            <div class="w-12 h-12 rounded-full ${g.avatarBg} font-display font-bold text-sm flex items-center justify-center shrink-0 ring-2 ${g.online ? 'ring-navogo-teal' : 'ring-navogo-border'}" aria-hidden="true">
-              ${g.initials}
-            </div>
+            ${renderGuideAvatar(g, 'w-12 h-12', 'text-sm')}
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-sm font-bold text-navogo-ink truncate">${escapeHtml(g.name)}</span>
@@ -837,9 +865,7 @@
 
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-3.5">
-                <div class="w-14 h-14 rounded-full ${g.avatarBg} font-display font-bold text-lg flex items-center justify-center shrink-0 ring-2 ${g.online ? 'ring-navogo-teal' : 'ring-navogo-border'}" aria-hidden="true">
-                  ${g.initials}
-                </div>
+                ${renderGuideAvatar(g, 'w-16 h-16', 'text-lg')}
                 <div>
                   <div class="flex items-center gap-1.5">
                     <h2 id="guide-sheet-title" class="font-display text-lg font-bold text-navogo-ink">${escapeHtml(g.name)}</h2>
@@ -908,17 +934,19 @@
     }
 
     // =========================================================================
-    // 6. LIVE SESSION FLOW (Connect -> Match -> Live Session -> Summary)
+    // 6. LIVE SESSION FLOW (3-Step Slide Wizard -> Match -> Live -> Summary)
     // =========================================================================
     let connectConfig = {
       category: 'Food',
       lengthId: '10m',
       mode: 'Quick Chat',
       gps: true,
-      preferredGuideId: null
+      preferredGuideId: null,
+      step: 1,
+      slideDir: 'next'
     };
 
-    function openConnectSheet(category = 'Food', preferredGuideId = null) {
+    function openConnectSheet(category = 'Food', preferredGuideId = null, startStep = 1) {
       if (state.isOffline) {
         showToast('Connect requires data. Opening Offline Support instead.', 'error');
         openOfflineDrawer('hawker');
@@ -935,107 +963,141 @@
         lengthId: '10m',
         mode: 'Quick Chat',
         gps: state.privacy.location,
-        preferredGuideId
+        preferredGuideId,
+        step: startStep,
+        slideDir: 'next'
       };
-      renderConnectSheet();
+      renderConnectSheet(false);
     }
 
-    function renderConnectSheet() {
+    function setConnectStep(nextStep) {
+      connectConfig.slideDir = nextStep >= connectConfig.step ? 'next' : 'prev';
+      connectConfig.step = Math.min(3, Math.max(1, nextStep));
+      renderConnectSheet(true);
+    }
+
+    function handleConnectBack() {
+      if (connectConfig.step > 1) {
+        setConnectStep(connectConfig.step - 1);
+      } else {
+        closeOverlay();
+      }
+    }
+
+    function renderConnectSheet(animateSlide = false) {
       const preferred = GUIDES.find(g => g.id === connectConfig.preferredGuideId);
       const pricing = calculatePricing(connectConfig.lengthId, connectConfig.mode);
+      const step = connectConfig.step || 1;
+      const progressPct = Math.round((step / 3) * 100);
+      const slideAnim = animateSlide
+        ? (connectConfig.slideDir === 'prev' ? 'animate-slide-left' : 'animate-slide-right')
+        : '';
 
-      openOverlayContainer(`
-        <div class="fixed inset-0 bg-navogo-navy/45 backdrop-blur-[2px] flex items-end md:items-center md:justify-center md:p-6" onclick="closeOverlay(event)">
-          <div role="dialog" aria-modal="true" aria-labelledby="connect-sheet-title" class="sheet-panel w-full md:max-w-lg bg-white rounded-t-3xl md:rounded-3xl border-t md:border border-navogo-border px-5 pt-3 md:pt-5 pb-safe-sheet md:pb-5 max-h-[90dvh] overflow-y-auto no-scrollbar shadow-2xl animate-sheet" onclick="event.stopPropagation()">
-            <div class="md:hidden w-10 h-1 bg-navogo-border rounded-full mx-auto mb-3" aria-hidden="true"></div>
-            <div class="flex items-center justify-between mb-3">
-              <h2 id="connect-sheet-title" class="font-display text-lg font-bold text-navogo-ink">Get Local Help Now</h2>
-              <button type="button" onclick="closeOverlay()" aria-label="Close connection setup" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg">
-                <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
-              </button>
+      let slideBody = '';
+      if (step === 1) {
+        slideBody = `
+          <div class="${slideAnim} flex-1 flex flex-col">
+            <div class="mb-5">
+              <h2 id="connect-sheet-title" class="font-display text-xl font-bold text-navogo-ink">What do you need?</h2>
+              <p class="text-sm text-navogo-muted mt-1">Pick a topic so we match the right local</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mb-6">
+              ${QUICK_CATEGORIES.map(c => {
+                const selected = connectConfig.category === c.id;
+                return `
+                  <button type="button" aria-pressed="${selected}" onclick="connectConfig.category='${c.id}'; renderConnectSheet(false);" class="min-h-[96px] p-3.5 rounded-2xl border-2 text-left flex flex-col justify-between gap-2 transition ${
+                    selected
+                      ? 'bg-navogo-tealTint border-navogo-teal text-navogo-ink'
+                      : 'bg-white border-navogo-border text-navogo-ink hover:border-navogo-teal/40'
+                  }">
+                    <span class="text-2xl leading-none" aria-hidden="true">${c.emoji}</span>
+                    <div>
+                      <div class="text-sm font-bold leading-snug">${c.label}</div>
+                      <div class="text-xs text-navogo-muted leading-snug mt-0.5">${c.desc}</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <button type="button" onclick="setConnectStep(2)" class="mt-auto w-full min-h-[52px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition">
+              <span>Continue</span>
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+        `;
+      } else if (step === 2) {
+        slideBody = `
+          <div class="${slideAnim} flex-1 flex flex-col">
+            <div class="mb-5">
+              <h2 id="connect-sheet-title" class="font-display text-xl font-bold text-navogo-ink">How long do you need?</h2>
+              <p class="text-sm text-navogo-muted mt-1">Choose a session length for ${escapeHtml(connectConfig.category)}</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 mb-5">
+              ${SESSION_LENGTHS.map(len => {
+                const selected = connectConfig.lengthId === len.id;
+                const p = calculatePricing(len.id, connectConfig.mode);
+                const isLong = ['3h', '4h', '8h'].includes(len.id);
+                return `
+                  <button type="button" aria-pressed="${selected}" onclick="connectConfig.lengthId='${len.id}'; renderConnectSheet(false);" class="min-h-[82px] px-2 py-3 rounded-2xl border-2 text-center flex flex-col items-center justify-center gap-1 transition ${
+                    selected
+                      ? 'bg-navogo-tealTint border-navogo-teal text-navogo-ink'
+                      : 'bg-white border-navogo-border text-navogo-ink hover:border-navogo-teal/40'
+                  }">
+                    <span class="text-sm font-bold leading-tight">${len.label}</span>
+                    <span class="text-xs ${selected ? 'text-navogo-tealDeep font-bold' : 'text-navogo-muted font-medium'}">${fmtSGD(p.sessionPrice)}</span>
+                    ${isLong ? `<span class="text-[10px] text-navogo-muted leading-tight">Top-rated guides</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="mb-6 px-3.5 py-2.5 rounded-xl bg-navogo-bg border border-navogo-border text-xs text-navogo-muted flex items-center justify-between gap-2">
+              <span>Quick Chat starts from <strong class="text-navogo-ink">${fmtSGD(calculatePricing(connectConfig.lengthId, 'Quick Chat').sessionPrice)}</strong></span>
+              <span>+ ${fmtSGD(BOOKING_FEE)} fee</span>
+            </div>
+            <button type="button" onclick="setConnectStep(3)" class="mt-auto w-full min-h-[52px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition">
+              <span>Continue</span>
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+        `;
+      } else {
+        slideBody = `
+          <div class="${slideAnim} flex-1 flex flex-col">
+            <div class="mb-4">
+              <h2 id="connect-sheet-title" class="font-display text-xl font-bold text-navogo-ink">How would you like to connect?</h2>
+              <p class="text-sm text-navogo-muted mt-1">${escapeHtml(connectConfig.category)} · ${escapeHtml(pricing.len.label)}</p>
             </div>
 
-            ${preferred ? `
-              <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-navogo-tealTint flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-8 h-8 rounded-full bg-white text-navogo-ink text-xs font-bold flex items-center justify-center shrink-0 ring-1 ring-navogo-teal">${preferred.initials}</div>
-                  <div class="min-w-0">
-                    <div class="text-xs font-bold text-navogo-ink truncate">Connecting with ${escapeHtml(preferred.name)}</div>
-                    <div class="text-xs text-navogo-tealDeep">${escapeHtml(preferred.status)}</div>
-                  </div>
-                </div>
-                <button type="button" onclick="connectConfig.preferredGuideId=null; renderConnectSheet();" class="min-h-[36px] px-2.5 text-xs font-semibold text-navogo-tealDeep hover:underline shrink-0">
-                  Change
-                </button>
-              </div>
-            ` : ''}
-
-            <!-- Topic Selector -->
-            <fieldset class="mb-4">
-              <legend class="text-xs font-semibold text-navogo-muted uppercase tracking-wider mb-2">Topic</legend>
-              <div class="flex flex-wrap gap-2">
-                ${QUICK_CATEGORIES.map(c => {
-                  const selected = connectConfig.category === c.id;
-                  return `
-                    <button type="button" aria-pressed="${selected}" onclick="connectConfig.category='${c.id}'; renderConnectSheet();" class="min-h-[40px] px-3.5 py-2 rounded-full text-xs font-semibold transition ${
-                      selected
-                        ? 'bg-navogo-navy text-white'
-                        : 'bg-navogo-secondary text-navogo-ink hover:bg-navogo-secondary/80'
-                    }">${c.label}</button>
-                  `;
-                }).join('')}
-              </div>
-            </fieldset>
-
-            <!-- Session Length Picker -->
-            <fieldset class="mb-4">
-              <legend class="text-xs font-semibold text-navogo-muted uppercase tracking-wider mb-2">Session length</legend>
-              <div class="grid grid-cols-3 gap-2">
-                ${SESSION_LENGTHS.map(len => {
-                  const selected = connectConfig.lengthId === len.id;
-                  const p = calculatePricing(len.id, connectConfig.mode);
-                  const isLong = ['3h', '4h', '8h'].includes(len.id);
-                  return `
-                    <button type="button" aria-pressed="${selected}" onclick="connectConfig.lengthId='${len.id}'; renderConnectSheet();" class="min-h-[54px] px-2 py-2 rounded-xl border text-center flex flex-col items-center justify-center gap-0.5 transition ${
-                      selected
+            <div class="space-y-2.5 mb-4">
+              ${SESSION_MODES.map(m => {
+                const supported = !preferred || preferred.modes.includes(m.id);
+                const selected = connectConfig.mode === m.id;
+                const mp = calculatePricing(connectConfig.lengthId, m.id);
+                return `
+                  <button type="button" ${!supported ? 'disabled' : ''} aria-pressed="${selected}" onclick="connectConfig.mode='${m.id}'; renderConnectSheet(false);" class="w-full min-h-[66px] px-4 py-3 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition ${
+                    !supported
+                      ? 'bg-navogo-bg border-navogo-border text-navogo-muted opacity-50 cursor-not-allowed'
+                      : selected
                         ? 'bg-navogo-tealTint border-navogo-teal text-navogo-ink'
-                        : 'bg-white border-navogo-border text-navogo-ink hover:bg-navogo-bg'
-                    }">
-                      <span class="text-xs font-bold leading-tight">${len.label}</span>
-                      <span class="text-xs ${selected ? 'text-navogo-tealDeep font-semibold' : 'text-navogo-muted'}">${fmtSGD(p.sessionPrice)}</span>
-                      ${isLong ? `<span class="text-[10px] text-navogo-muted leading-tight">Top-rated guides</span>` : ''}
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            </fieldset>
-
-            <!-- Mode Selector -->
-            <fieldset class="mb-4">
-              <legend class="text-xs font-semibold text-navogo-muted uppercase tracking-wider mb-2">Mode</legend>
-              <div class="grid grid-cols-3 gap-2">
-                ${SESSION_MODES.map(m => {
-                  const supported = !preferred || preferred.modes.includes(m.id);
-                  const selected = connectConfig.mode === m.id;
-                  return `
-                    <button type="button" ${!supported ? 'disabled' : ''} aria-pressed="${selected}" onclick="connectConfig.mode='${m.id}'; renderConnectSheet();" class="min-h-[72px] p-2 rounded-xl border text-center flex flex-col items-center justify-center gap-1 transition ${
-                      !supported
-                        ? 'bg-navogo-bg border-navogo-border text-navogo-muted opacity-50 cursor-not-allowed'
-                        : selected
-                          ? 'bg-navogo-tealTint border-navogo-teal text-navogo-ink'
-                          : 'bg-white border-navogo-border text-navogo-ink hover:bg-navogo-bg'
-                    }">
-                      <i data-lucide="${m.icon}" class="w-4 h-4 ${selected ? 'text-navogo-tealDeep' : 'text-navogo-muted'}" aria-hidden="true"></i>
-                      <span class="text-xs font-bold leading-tight">${m.id}</span>
-                      <span class="text-[11px] text-navogo-muted leading-none">${m.subtitle}</span>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            </fieldset>
+                        : 'bg-white border-navogo-border text-navogo-ink hover:border-navogo-teal/40'
+                  }">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                      <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${selected ? 'bg-white text-navogo-tealDeep' : 'bg-navogo-bg text-navogo-muted'}">
+                        <i data-lucide="${m.icon}" class="w-5 h-5" aria-hidden="true"></i>
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-sm font-bold leading-tight">${m.id}</div>
+                        <div class="text-xs text-navogo-muted mt-0.5">${!supported && preferred ? `Not offered by ${escapeHtml(preferred.name)}` : m.subtitle}</div>
+                      </div>
+                    </div>
+                    <span class="text-sm font-bold shrink-0 ${selected ? 'text-navogo-tealDeep' : 'text-navogo-ink'}">${fmtSGD(mp.sessionPrice)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
 
             <!-- Session-Only Location Toggle -->
-            <button type="button" role="switch" aria-checked="${connectConfig.gps}" onclick="connectConfig.gps = !connectConfig.gps; renderConnectSheet();" class="w-full min-h-[58px] mb-4 bg-navogo-bg hover:bg-navogo-subtle rounded-2xl border border-navogo-border p-3.5 flex items-center justify-between gap-3 text-left transition">
+            <button type="button" role="switch" aria-checked="${connectConfig.gps}" onclick="connectConfig.gps = !connectConfig.gps; renderConnectSheet(false);" class="w-full min-h-[56px] mb-3.5 bg-navogo-bg hover:bg-navogo-subtle rounded-2xl border border-navogo-border px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition">
               <div>
                 <div class="text-sm font-semibold text-navogo-ink">Share Session-Only Location</div>
                 <div class="text-xs text-navogo-muted">Auto-clears the second your session ends</div>
@@ -1046,13 +1108,52 @@
             </button>
 
             <!-- Pricing Summary Line -->
-            <div class="mb-4 px-3.5 py-3 rounded-xl bg-navogo-tealTint text-xs text-navogo-ink">
+            <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-navogo-tealTint text-xs text-navogo-ink">
               <span class="font-bold">${fmtSGD(pricing.sessionPrice)}</span> + ${fmtSGD(pricing.bookingFee)} booking fee · <span class="text-navogo-tealDeep font-semibold">85% goes to your guide</span>
             </div>
 
-            <button type="button" onclick="startMatching()" class="w-full min-h-[48px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3.5 rounded-xl transition">
-              ${preferred ? `Connect with ${escapeHtml(preferred.name)} · ${fmtSGD(pricing.total)}` : `Match with Local Guide · ${fmtSGD(pricing.total)}`}
+            <button type="button" onclick="startMatching()" class="mt-auto w-full min-h-[52px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition">
+              <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+              <span>${preferred ? `Connect with ${escapeHtml(preferred.name)} · ${fmtSGD(pricing.total)}` : `Match with Local Guide · ${fmtSGD(pricing.total)}`}</span>
             </button>
+          </div>
+        `;
+      }
+
+      openOverlayContainer(`
+        <div class="fixed inset-0 bg-navogo-navy/45 backdrop-blur-[2px] flex items-end md:items-center md:justify-center md:p-6" onclick="closeOverlay(event)">
+          <div role="dialog" aria-modal="true" aria-labelledby="connect-sheet-title" class="sheet-panel w-full md:max-w-md bg-white rounded-t-3xl md:rounded-3xl border-t md:border border-navogo-border px-5 pt-3 md:pt-5 pb-safe-sheet md:pb-6 max-h-[92dvh] overflow-y-auto no-scrollbar shadow-2xl flex flex-col ${animateSlide ? '' : 'animate-sheet'}" onclick="event.stopPropagation()">
+            <div class="md:hidden w-10 h-1 bg-navogo-border rounded-full mx-auto mb-3" aria-hidden="true"></div>
+
+            <!-- Wizard Top Header: Back + Horizontal Progress Bar + Close -->
+            <div class="flex items-center gap-3 mb-4">
+              <button type="button" onclick="handleConnectBack()" aria-label="${step > 1 ? 'Previous step' : 'Close'}" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-navogo-ink hover:bg-navogo-bg transition shrink-0">
+                <i data-lucide="chevron-left" class="w-5 h-5" aria-hidden="true"></i>
+              </button>
+              <div class="flex-1 h-1.5 rounded-full bg-navogo-secondary overflow-hidden" role="progressbar" aria-label="Request progress" aria-valuenow="${step}" aria-valuemin="1" aria-valuemax="3">
+                <div class="h-full rounded-full bg-navogo-navy transition-all duration-300" style="width: ${progressPct}%"></div>
+              </div>
+              <button type="button" onclick="closeOverlay()" aria-label="Close connection setup" class="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg transition shrink-0">
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            ${preferred ? `
+              <div class="mb-4 px-3 py-2 rounded-xl bg-navogo-tealTint flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${renderGuideAvatar(preferred, 'w-8 h-8', 'text-xs', 'ring-1 ring-navogo-teal')}
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-navogo-ink truncate">Connecting with ${escapeHtml(preferred.name)}</div>
+                    <div class="text-[11px] text-navogo-tealDeep">${escapeHtml(preferred.status)}</div>
+                  </div>
+                </div>
+                <button type="button" onclick="connectConfig.preferredGuideId=null; renderConnectSheet(false);" class="min-h-[34px] px-2 text-xs font-semibold text-navogo-tealDeep hover:underline shrink-0">
+                  Change
+                </button>
+              </div>
+            ` : ''}
+
+            ${slideBody}
           </div>
         </div>
       `);
@@ -1210,9 +1311,7 @@
           <div class="bg-navogo-navy text-[#F8FAFC] pt-safe pb-3 shrink-0 relative z-20">
             <div class="max-w-6xl mx-auto px-4 md:px-6 flex items-center justify-between gap-2">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-full bg-white/15 text-white font-display font-bold text-xs flex items-center justify-center shrink-0 ring-2 ring-navogo-teal" aria-hidden="true">
-                  ${s.guide.initials}
-                </div>
+                ${renderGuideAvatar(s.guide, 'w-10 h-10', 'text-xs', 'ring-2 ring-navogo-teal')}
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <span class="text-sm font-bold text-[#F8FAFC] truncate">${escapeHtml(s.guide.name)}</span>
@@ -1285,8 +1384,10 @@
                     </svg>
                   </div>
                   <div class="relative z-10 flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 text-white font-display font-bold text-base flex items-center justify-center">
-                      ${s.camOff ? '<i data-lucide="video-off" class="w-5 h-5"></i>' : s.guide.initials}
+                    <div class="relative w-12 h-12 rounded-2xl bg-white/15 border border-white/25 text-white font-display font-bold text-base flex items-center justify-center overflow-hidden">
+                      ${s.camOff
+                        ? '<i data-lucide="video-off" class="w-5 h-5"></i>'
+                        : `<span aria-hidden="true">${escapeHtml(s.guide.initials)}</span>${s.guide.avatar ? `<img src="${escapeHtml(s.guide.avatar)}" alt="${escapeHtml(s.guide.name)}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover object-top" />` : ''}`}
                     </div>
                     <div>
                       <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-navogo-navy bg-navogo-teal px-2 py-0.5 rounded-full">
@@ -1705,8 +1806,8 @@
             ` : ''}
 
             <div class="text-center">
-              <div class="w-12 h-12 rounded-full ${guide.avatarBg} font-display font-bold text-sm flex items-center justify-center mx-auto mb-2 ring-2 ring-navogo-teal" aria-hidden="true">
-                ${guide.initials}
+              <div class="flex justify-center mb-2">
+                ${renderGuideAvatar(guide, 'w-14 h-14', 'text-sm', 'ring-2 ring-navogo-teal')}
               </div>
               <h3 id="rating-modal-title" class="font-display text-base font-bold text-navogo-ink">Session with ${escapeHtml(guide.name)}</h3>
               <p class="text-xs text-navogo-muted mt-0.5">${escapeHtml(bookedLabel)} ${escapeHtml(bookedMode)} · ${escapeHtml(category)}</p>
