@@ -401,6 +401,7 @@
         modes: ['Quick Chat']
       },
       activeSession: null,
+      blockedGuideIds: [],
       matchingTimeoutId: null,
       hasOverlayHistory: false,
       lastFocusedEl: null
@@ -825,8 +826,9 @@
       const g = GUIDES.find(x => x.id === guideId);
       if (!g) return;
 
-      const isDisabled = !g.online || state.isOffline;
-      const ctaLabel = !g.online ? 'Offline now' : (state.isOffline ? 'Offline Mode' : 'Connect Live');
+      const isBlocked = state.blockedGuideIds.includes(g.id);
+      const isDisabled = isBlocked || !g.online || state.isOffline;
+      const ctaLabel = isBlocked ? 'Blocked' : (!g.online ? 'Offline now' : (state.isOffline ? 'Offline Mode' : 'Connect Live'));
 
       openOverlayContainer(`
         <div class="fixed inset-0 bg-navogo-navy/45 backdrop-blur-[2px] flex items-end md:items-center md:justify-center md:p-6" onclick="closeOverlay(event)">
@@ -843,13 +845,12 @@
                     <h2 id="guide-sheet-title" class="font-display text-lg font-bold text-navogo-ink">${escapeHtml(g.name)}</h2>
                     <i data-lucide="shield-check" class="w-4 h-4 text-navogo-teal" aria-hidden="true"></i>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs text-navogo-muted">
+                  <div class="flex items-center gap-1.5 mt-0.5 text-xs text-navogo-muted">
                     <i data-lucide="star" class="w-3.5 h-3.5 text-navogo-gold fill-navogo-gold" aria-hidden="true"></i>
                     <span class="font-semibold text-navogo-ink">${g.rating}</span>
                     <span>(${g.reviews})</span>
-                    <span aria-hidden="true">·</span>
-                    <span>${g.languages.join(', ')}</span>
                   </div>
+                  <div class="text-xs text-navogo-muted mt-0.5">${escapeHtml(g.languages.join(', '))}</div>
                   <div class="text-xs font-semibold mt-0.5 ${g.online ? 'text-navogo-tealDeep' : 'text-navogo-muted'}">${escapeHtml(g.status)}</div>
                 </div>
               </div>
@@ -1059,7 +1060,7 @@
 
     // Step B: Matching State
     function startMatching() {
-      const preferred = GUIDES.find(g => g.id === connectConfig.preferredGuideId);
+      const preferred = GUIDES.find(g => g.id === connectConfig.preferredGuideId && !state.blockedGuideIds.includes(g.id));
       const pricing = calculatePricing(connectConfig.lengthId, connectConfig.mode);
 
       openOverlayContainer(`
@@ -1084,10 +1085,16 @@
 
       state.matchingTimeoutId = setTimeout(() => {
         state.matchingTimeoutId = null;
-        let guide = GUIDES.find(g => g.id === connectConfig.preferredGuideId && g.online && g.modes.includes(connectConfig.mode));
+        const isAvailable = (g) => g.online && !state.blockedGuideIds.includes(g.id) && g.modes.includes(connectConfig.mode);
+        let guide = GUIDES.find(g => g.id === connectConfig.preferredGuideId && isAvailable(g));
         if (!guide) {
-          guide = GUIDES.find(g => g.online && g.categories.includes(connectConfig.category) && g.modes.includes(connectConfig.mode))
-            || GUIDES.find(g => g.online && g.modes.includes(connectConfig.mode));
+          guide = GUIDES.find(g => isAvailable(g) && g.categories.includes(connectConfig.category))
+            || GUIDES.find(g => isAvailable(g));
+        }
+        if (!guide) {
+          closeOverlay();
+          showToast('No other guides available right now. Try another mode or topic.', 'error');
+          return;
         }
         launchLiveSession(guide);
       }, 1200);
@@ -1311,7 +1318,7 @@
                   <!-- Street & Landmark Labels (Safely inset away from floating pills) -->
                   <text x="73" y="74" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="600" font-family="DM Sans">South Bridge Rd</text>
                   <text x="327" y="74" text-anchor="middle" fill="#475569" font-size="9.5" font-weight="600" font-family="DM Sans">Chinatown MRT</text>
-                  <text x="200" y="160" text-anchor="middle" fill="#0E2239" font-size="10" font-weight="700" font-family="DM Sans">Maxwell Food Centre</text>
+                  <text x="200" y="136" text-anchor="middle" fill="#0E2239" font-size="10" font-weight="700" font-family="DM Sans">Maxwell Food Centre</text>
                   ${s.gpsEnabled ? `<path d="M74 110 L132 110 L132 146 L176 146" fill="none" stroke="#28BDA4" stroke-width="2.5" stroke-dasharray="4 4" stroke-linecap="round" />` : ''}
                   ${s.gpsEnabled ? `
                     <circle cx="74" cy="110" r="10" fill="#28BDA4" opacity="0.28" />
@@ -1554,7 +1561,10 @@
 
     function blockCurrentGuide() {
       if (!state.activeSession) return;
-      const name = state.activeSession.guide.name;
+      const { id, name } = state.activeSession.guide;
+      if (!state.blockedGuideIds.includes(id)) {
+        state.blockedGuideIds.push(id);
+      }
       closeOverlay();
       showToast(`${name} has been blocked. Session ended.`);
     }
@@ -1584,7 +1594,7 @@
       if (!state.activeSession) return;
       state.activeSession.pinDropped = true;
       renderLiveSession();
-      showToast('Recentered on Maxwell Food Centre pin');
+      showToast(`Recentered on ${formatShortPinLabel(state.activeSession.pins[0])}`);
     }
 
     function handleChatSubmit(e) {
@@ -1612,10 +1622,9 @@
           newPin = 'Ah Tai Hainanese Chicken Rice (#01-07), Maxwell Food Centre';
           newTip = 'Try Ah Tai Hainanese Chicken Rice (#01-07, from ~S$5) instead of the long Tian Tian queue.';
         } else if (lower.includes('exit') || lower.includes('google') || lower.includes('confused')) {
-          const exitPrefix = state.activeSession.gpsEnabled
-            ? 'I see your dot on South Bridge Rd!'
-            : 'Tell me what you see around you. From Chinatown MRT:';
-          reply = `${exitPrefix} Take Exit A from Chinatown MRT, walk straight past the Buddha Tooth Relic Temple, and cross at the traffic light—Maxwell is right in front of you.`;
+          reply = state.activeSession.gpsEnabled
+            ? 'I see your dot on South Bridge Rd! Take Exit A from Chinatown MRT, walk straight past the Buddha Tooth Relic Temple, and cross at the traffic light—Maxwell is right in front of you.'
+            : "Tell me what you see around you! If you're at Chinatown MRT, take Exit A, walk straight past the Buddha Tooth Relic Temple, and cross at the traffic light—Maxwell is right in front of you.";
           newPin = 'Chinatown MRT Exit A → Maxwell Food Centre';
           newTip = 'Use Chinatown MRT Exit A and walk past Buddha Tooth Relic Temple straight to Maxwell.';
         } else if (lower.includes('trap')) {
