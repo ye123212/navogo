@@ -320,7 +320,7 @@
         categories: ['Route', 'Culture & Etiquette', 'Other'],
         status: 'Live Now',
         online: true,
-        modes: ['Quick Chat', 'Voice Guide', 'Walk with Me'],
+        modes: ['Quick Chat', 'Voice Guide'],
         bio: 'Former transit enthusiast who knows every MRT exit, sheltered walkway, and Kampong Glam cultural nuance.',
         hobbies: ['Urban Transit', 'Malay Heritage', 'Halal Food Trails'],
         accessibilityNote: 'Certified Inclusive Guide · Specializes in live navigation & cultural etiquette.'
@@ -337,7 +337,7 @@
         categories: ['Food', 'Culture & Etiquette', 'Hidden Gems'],
         status: 'Live Now',
         online: true,
-        modes: ['Quick Chat', 'Voice Guide', 'Walk with Me'],
+        modes: ['Quick Chat', 'Voice Guide'],
         bio: 'Little India & Chinatown history buff. Ask me about vegetarian local gems, temple etiquette, or spice-free ordering.',
         hobbies: ['Architecture', 'Spice-Free Local Food', 'Storytelling'],
         accessibilityNote: 'Certified Inclusive Guide · Available for live sessions across Little India & Chinatown.'
@@ -696,7 +696,7 @@
             <div class="max-w-5xl mx-auto px-4 md:px-6 pt-3 pb-6 md:py-8 md:flex md:items-end md:justify-between md:gap-8">
               <div class="max-w-xl">
                 <div class="flex items-center justify-between md:justify-start gap-3 mb-1.5">
-                  <span class="text-xs font-medium text-[#F8FAFC]/70">Welcome back 👋</span>
+                  <span class="text-xs font-medium text-[#F8FAFC]/70">Your trusted friend in every city</span>
                   <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-navogo-teal bg-navogo-teal/15 px-2.5 py-0.5 rounded-full">
                     <span class="w-1.5 h-1.5 rounded-full bg-navogo-teal animate-pulse" aria-hidden="true"></span>
                     Live · ${onlineCount} online
@@ -849,9 +849,8 @@
                     <span>(${g.reviews})</span>
                     <span aria-hidden="true">·</span>
                     <span>${g.languages.join(', ')}</span>
-                    <span aria-hidden="true">·</span>
-                    <span class="font-semibold ${g.online ? 'text-navogo-tealDeep' : 'text-navogo-muted'}">${escapeHtml(g.status)}</span>
                   </div>
+                  <div class="text-xs font-semibold mt-0.5 ${g.online ? 'text-navogo-tealDeep' : 'text-navogo-muted'}">${escapeHtml(g.status)}</div>
                 </div>
               </div>
               <button type="button" onclick="closeOverlay()" aria-label="Close guide profile" class="w-11 h-11 -mr-2 -mt-1 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg transition shrink-0">
@@ -994,6 +993,7 @@
                 ${SESSION_LENGTHS.map(len => {
                   const selected = connectConfig.lengthId === len.id;
                   const p = calculatePricing(len.id, connectConfig.mode);
+                  const isLong = ['3h', '4h', '8h'].includes(len.id);
                   return `
                     <button type="button" aria-pressed="${selected}" onclick="connectConfig.lengthId='${len.id}'; renderConnectSheet();" class="min-h-[54px] px-2 py-2 rounded-xl border text-center flex flex-col items-center justify-center gap-0.5 transition ${
                       selected
@@ -1002,6 +1002,7 @@
                     }">
                       <span class="text-xs font-bold leading-tight">${len.label}</span>
                       <span class="text-xs ${selected ? 'text-navogo-tealDeep font-semibold' : 'text-navogo-muted'}">${fmtSGD(p.sessionPrice)}</span>
+                      ${isLong ? `<span class="text-[10px] text-navogo-muted leading-tight">Top-rated guides</span>` : ''}
                     </button>
                   `;
                 }).join('')}
@@ -1070,7 +1071,7 @@
             </div>
           </div>
           <h2 class="font-display text-xl font-bold text-[#F8FAFC]">${preferred ? `Connecting to ${escapeHtml(preferred.name)}...` : 'Matching with a verified local...'}</h2>
-          <p class="text-sm font-medium text-navogo-teal mt-1.5">Matched in under 5 minutes</p>
+          <p class="text-sm font-medium text-navogo-teal mt-1.5">Usually matched in under 5 minutes</p>
           <p class="text-sm text-[#F8FAFC]/75 mt-1">Finding the best ${escapeHtml(connectConfig.category)} guide in ${escapeHtml(state.city)}</p>
           <div class="mt-4 max-w-sm bg-white/10 border border-white/15 rounded-2xl px-4 py-3 text-xs text-[#F8FAFC]/90 leading-relaxed">
             Payment hold: <strong>${fmtSGD(pricing.total)}</strong> (${fmtSGD(pricing.sessionPrice)} session + ${fmtSGD(pricing.bookingFee)} booking fee). Charged only after your session ends.
@@ -1083,11 +1084,10 @@
 
       state.matchingTimeoutId = setTimeout(() => {
         state.matchingTimeoutId = null;
-        let guide = GUIDES.find(g => g.id === connectConfig.preferredGuideId && g.online);
+        let guide = GUIDES.find(g => g.id === connectConfig.preferredGuideId && g.online && g.modes.includes(connectConfig.mode));
         if (!guide) {
           guide = GUIDES.find(g => g.online && g.categories.includes(connectConfig.category) && g.modes.includes(connectConfig.mode))
-            || GUIDES.find(g => g.online)
-            || GUIDES[0];
+            || GUIDES.find(g => g.online && g.modes.includes(connectConfig.mode));
         }
         launchLiveSession(guide);
       }, 1200);
@@ -1110,7 +1110,9 @@
     function launchLiveSession(guide) {
       const pricing = calculatePricing(connectConfig.lengthId, connectConfig.mode);
       const greetings = {
-        Food: `Hi! I'm ${guide.name}. I see you're near Chinatown / Maxwell Food Centre! Are you looking for a specific hawker dish or avoiding spice?`,
+        Food: connectConfig.gps
+          ? `Hi! I'm ${guide.name}. I see you're near Maxwell Food Centre in Chinatown! Are you looking for a specific hawker dish or avoiding spice?`
+          : `Hi! I'm ${guide.name}. Where are you right now? Are you looking for a specific hawker dish or avoiding spice?`,
         Route: `Hey there, I'm ${guide.name}! Google Maps can get tricky in these shophouse alleys. Tell me which exit or landmark you see right now.`,
         'Culture & Etiquette': `Hi! I'm ${guide.name}. Happy to help with local Singapore culture & etiquette—whether it's hawker 'chope' culture, kopi lingo, or temple norms!`,
         'Hidden Gems': `Hello! I'm ${guide.name}. Ready to skip the tourist crowds? Tell me what you feel like and I'll drop a pin to a real local spot nearby.`,
@@ -1138,6 +1140,7 @@
         isTyping: false,
         menuOpen: false,
         confirmingEnd: false,
+        confirmingBlock: false,
         reportingGuide: false,
         messages: [
           { sender: 'guide', text: greetings[connectConfig.category] || greetings.Other, time: getCurrentTimeLabel() }
@@ -1227,7 +1230,7 @@
                       <i data-lucide="flag" class="w-4 h-4 text-navogo-muted" aria-hidden="true"></i>
                       <span>Report guide</span>
                     </button>
-                    <button type="button" role="menuitem" onclick="blockCurrentGuide()" class="w-full min-h-[44px] px-4 py-2.5 text-left text-sm font-medium hover:bg-navogo-bg flex items-center gap-2.5">
+                    <button type="button" role="menuitem" onclick="promptBlockGuide()" class="w-full min-h-[44px] px-4 py-2.5 text-left text-sm font-medium hover:bg-navogo-bg flex items-center gap-2.5">
                       <i data-lucide="ban" class="w-4 h-4 text-navogo-danger" aria-hidden="true"></i>
                       <span class="text-navogo-danger">Block guide</span>
                     </button>
@@ -1328,28 +1331,32 @@
                   <span class="w-2 h-2 rounded-full ${s.gpsEnabled ? 'bg-navogo-teal animate-pulse' : 'bg-slate-400'}" aria-hidden="true"></span>
                   <span>GPS: ${s.gpsEnabled ? 'ON' : 'OFF'}</span>
                 </button>
+                ${s.pins.length > 0 && s.pins[0] !== 'Maxwell Food Centre' ? `
+                  <div class="absolute bottom-2 left-2 max-w-[calc(100%-132px)] min-h-[36px] md:min-h-[40px] bg-white text-navogo-ink border border-navogo-border text-xs font-semibold px-3 py-1 rounded-full shadow-sm inline-flex items-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-navogo-tealDeep shrink-0" aria-hidden="true"></i>
+                    <span class="truncate">${escapeHtml(formatShortPinLabel(s.pins[0]))}</span>
+                  </div>
+                ` : ''}
                 <button type="button" onclick="recenterPin()" class="absolute bottom-2 right-2 min-h-[36px] md:min-h-[40px] bg-white hover:bg-navogo-bg text-navogo-ink border border-navogo-border text-xs font-semibold px-3 py-1 rounded-full shadow-sm">
                   Recenter Pin
                 </button>
               </div>
 
-              <!-- Mode Switcher + Auto-translate Toggle -->
+              <!-- Mode Switcher (Locked to Booked Mode) + Auto-translate Toggle -->
               <div class="bg-white border-b md:border-b-0 border-navogo-border px-3 py-2 space-y-2 shrink-0">
                 <div role="group" aria-label="Session communication mode" class="flex gap-1 bg-navogo-bg p-1 rounded-xl">
                   ${SESSION_MODES.map(m => {
-                    const supported = s.guide.modes.includes(m.id);
-                    const active = s.mode === m.id;
+                    const active = s.bookedMode === m.id;
                     return `
-                      <button type="button" ${!supported ? 'disabled' : ''} aria-pressed="${active}" onclick="state.activeSession.mode='${m.id}'; renderLiveSession();" class="flex-1 min-h-[36px] px-1.5 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        !supported
-                          ? 'text-navogo-muted/50 cursor-not-allowed'
-                          : active
-                            ? 'bg-white text-navogo-ink shadow-xs'
-                            : 'text-navogo-muted hover:text-navogo-ink'
+                      <button type="button" ${!active ? 'disabled' : ''} aria-pressed="${active}" class="flex-1 min-h-[36px] px-1.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                        active
+                          ? 'bg-white text-navogo-ink shadow-xs'
+                          : 'text-navogo-muted/50 cursor-not-allowed'
                       }">${m.id}</button>
                     `;
                   }).join('')}
                 </div>
+                <p class="text-[11px] text-navogo-muted px-1">Booked: ${escapeHtml(s.bookedMode)}. To change mode, end and start a new session.</p>
 
                 <!-- Auto-translate Toggle -->
                 <div class="flex items-center justify-between px-1">
@@ -1444,11 +1451,28 @@
                 <h3 id="end-confirm-title" class="font-display text-base font-bold text-navogo-ink">End live session?</h3>
                 <p class="text-sm text-navogo-muted mt-1.5">This will end your session with ${escapeHtml(s.guide.name)} and immediately clear your shared location.</p>
                 <div class="mt-5 flex gap-2.5">
-                  <button type="button" onclick="state.activeSession.confirmingEnd=false; renderLiveSession();" class="flex-1 min-h-[48px] bg-navogo-secondary text-navogo-ink text-sm font-semibold rounded-xl">
+                  <button type="button" onclick="keepTalking()" class="flex-1 min-h-[48px] bg-navogo-secondary text-navogo-ink text-sm font-semibold rounded-xl">
                     Keep Talking
                   </button>
                   <button type="button" onclick="endLiveSession()" class="flex-1 min-h-[48px] bg-navogo-danger hover:bg-red-700 text-white text-sm font-semibold rounded-xl">
                     End Session
+                  </button>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${s.confirmingBlock ? `
+            <div class="fixed inset-0 bg-navogo-navy/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50">
+              <div role="alertdialog" aria-modal="true" aria-labelledby="block-confirm-title" class="w-full max-w-sm bg-white rounded-3xl border border-navogo-border p-5 shadow-xl animate-sheet">
+                <h3 id="block-confirm-title" class="font-display text-base font-bold text-navogo-ink">Block ${escapeHtml(s.guide.name)}?</h3>
+                <p class="text-sm text-navogo-muted mt-1.5">This ends the session now and you won't be matched with ${escapeHtml(s.guide.name)} again.</p>
+                <div class="mt-5 flex gap-2.5">
+                  <button type="button" onclick="state.activeSession.confirmingBlock=false; renderLiveSession();" class="flex-1 min-h-[48px] bg-navogo-secondary text-navogo-ink text-sm font-semibold rounded-xl">
+                    Cancel
+                  </button>
+                  <button type="button" onclick="blockCurrentGuide()" class="flex-1 min-h-[48px] bg-navogo-danger hover:bg-red-700 text-white text-sm font-semibold rounded-xl">
+                    Block
                   </button>
                 </div>
               </div>
@@ -1503,6 +1527,29 @@
         renderLiveSession();
       }
       showToast('Report sent to NavoGO Trust & Safety.');
+    }
+
+    function formatShortPinLabel(pin) {
+      if (!pin) return '';
+      if (pin.startsWith('Ah Tai Hainanese Chicken Rice')) return 'Ah Tai Chicken Rice (#01-07)';
+      return pin.split(',')[0].trim();
+    }
+
+    function keepTalking() {
+      if (!state.activeSession) return;
+      state.activeSession.confirmingEnd = false;
+      try {
+        history.pushState({ navogoOverlay: true }, '');
+        state.hasOverlayHistory = true;
+      } catch { /* noop */ }
+      renderLiveSession();
+    }
+
+    function promptBlockGuide() {
+      if (!state.activeSession) return;
+      state.activeSession.menuOpen = false;
+      state.activeSession.confirmingBlock = true;
+      renderLiveSession();
     }
 
     function blockCurrentGuide() {
@@ -1565,7 +1612,10 @@
           newPin = 'Ah Tai Hainanese Chicken Rice (#01-07), Maxwell Food Centre';
           newTip = 'Try Ah Tai Hainanese Chicken Rice (#01-07, from ~S$5) instead of the long Tian Tian queue.';
         } else if (lower.includes('exit') || lower.includes('google') || lower.includes('confused')) {
-          reply = `I see your dot on South Bridge Rd! Take Exit A from Chinatown MRT, walk straight past the Buddha Tooth Relic Temple, and cross at the traffic light—Maxwell is right in front of you.`;
+          const exitPrefix = state.activeSession.gpsEnabled
+            ? 'I see your dot on South Bridge Rd!'
+            : 'Tell me what you see around you. From Chinatown MRT:';
+          reply = `${exitPrefix} Take Exit A from Chinatown MRT, walk straight past the Buddha Tooth Relic Temple, and cross at the traffic light—Maxwell is right in front of you.`;
           newPin = 'Chinatown MRT Exit A → Maxwell Food Centre';
           newTip = 'Use Chinatown MRT Exit A and walk past Buddha Tooth Relic Temple straight to Maxwell.';
         } else if (lower.includes('trap')) {
@@ -1607,6 +1657,7 @@
         bookedLabel: s.bookedLabel,
         bookedMode: s.bookedMode,
         pricing: s.bookedPricing,
+        locationWasOn: Boolean(s.gpsEnabled),
         pins: [...s.pins],
         tips: s.tips.length > 0
           ? [...s.tips]
@@ -1622,11 +1673,11 @@
     function renderRatingModal() {
       const sum = pendingSummary;
       if (!sum) return;
-      const { guide, category, bookedLabel, bookedMode, pricing, pins, tips } = sum;
+      const { guide, category, bookedLabel, bookedMode, pricing, locationWasOn, pins, tips } = sum;
 
       openOverlayContainer(`
-        <div class="fixed inset-0 bg-navogo-navy/50 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeOverlay(event)">
-          <div role="dialog" aria-modal="true" aria-labelledby="rating-modal-title" class="w-full max-w-md bg-white rounded-3xl border border-navogo-border p-5 shadow-2xl max-h-[92dvh] overflow-y-auto no-scrollbar animate-sheet" onclick="event.stopPropagation()">
+        <div class="fixed inset-0 bg-navogo-navy/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="rating-modal-title" class="w-full max-w-md bg-white rounded-3xl border border-navogo-border p-5 shadow-2xl max-h-[92dvh] overflow-y-auto no-scrollbar animate-sheet">
             <div class="flex items-center justify-between mb-3">
               <span class="text-xs font-semibold uppercase tracking-wider text-navogo-muted">Session Summary</span>
               <button type="button" onclick="closeOverlay()" aria-label="Skip rating and close" class="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg">
@@ -1634,13 +1685,15 @@
               </button>
             </div>
 
-            <div class="bg-navogo-tealTint rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 mb-4">
-              <i data-lucide="shield-check" class="w-5 h-5 text-navogo-tealDeep shrink-0" aria-hidden="true"></i>
-              <div>
-                <div class="text-xs font-bold text-navogo-ink">Session-Only Location Cleared</div>
-                <div class="text-xs text-navogo-tealDeep">Your location sharing has ended.</div>
+            ${locationWasOn ? `
+              <div class="bg-navogo-tealTint rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 mb-4">
+                <i data-lucide="shield-check" class="w-5 h-5 text-navogo-tealDeep shrink-0" aria-hidden="true"></i>
+                <div>
+                  <div class="text-xs font-bold text-navogo-ink">Session-Only Location Cleared</div>
+                  <div class="text-xs text-navogo-tealDeep">Your location sharing has ended.</div>
+                </div>
               </div>
-            </div>
+            ` : ''}
 
             <div class="text-center">
               <div class="w-12 h-12 rounded-full ${guide.avatarBg} font-display font-bold text-sm flex items-center justify-center mx-auto mb-2 ring-2 ring-navogo-teal" aria-hidden="true">
@@ -2168,7 +2221,7 @@
 
             <div class="bg-white rounded-2xl border border-navogo-border p-5 text-center">
               <div class="inline-block text-xs font-bold uppercase tracking-wider text-navogo-tealDeep bg-navogo-tealTint px-3 py-1 rounded-full mb-3">
-                Payout: 85%
+                Payout: 85–90%
               </div>
               <div class="font-display text-lg font-bold text-navogo-ink">${escapeHtml(name)}</div>
               <div class="text-xs text-navogo-muted mt-0.5">Applicant · ${escapeHtml(state.city)}</div>
@@ -2195,10 +2248,10 @@
       return `
         <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
           <div class="md:col-span-5 bg-navogo-navy text-[#F8FAFC] rounded-2xl p-5">
-            <span class="text-xs font-semibold text-navogo-teal bg-navogo-teal/15 px-2.5 py-0.5 rounded-full">Payout: 85%</span>
-            <h2 class="font-display text-lg font-bold text-[#F8FAFC] mt-2.5">Keep 85% of every session</h2>
+            <span class="text-xs font-semibold text-navogo-teal bg-navogo-teal/15 px-2.5 py-0.5 rounded-full">Payout: 85–90%</span>
+            <h2 class="font-display text-lg font-bold text-[#F8FAFC] mt-2.5">Keep 85% of every session, up to 90% as a top-rated guide</h2>
             <p class="text-sm text-[#F8FAFC]/75 mt-2 leading-relaxed">
-              Designed for PWDs and Singapore residents (18+) who know their city best. Work flexibly from home via Quick Chat, Voice Guide, or Walk with Me.
+              Designed for PWDs and Singapore residents (18+) who know their city best. Work flexibly from home via Quick Chat or Voice Guide. Licensed tourist guides can also offer Walk with Me.
             </p>
           </div>
 
