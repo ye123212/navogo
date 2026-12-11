@@ -275,12 +275,12 @@
     ];
 
     const SESSION_LENGTHS = [
-      { id: '10m', label: '10 min', summaryLabel: '10-min', minutes: 10, quickChatPrice: 4.40 },
-      { id: '30m', label: '30 min', summaryLabel: '30-min', minutes: 30, quickChatPrice: 12.90 },
-      { id: '1h', label: '1 hour', summaryLabel: '1-hour', minutes: 60, quickChatPrice: 24.90 },
-      { id: '3h', label: '3 hours', summaryLabel: '3-hour', minutes: 180, quickChatPrice: 59.90 },
-      { id: '4h', label: 'Half day (4h)', summaryLabel: 'Half-day (4h)', minutes: 240, quickChatPrice: 74.90 },
-      { id: '8h', label: 'Full day (8h)', summaryLabel: 'Full-day (8h)', minutes: 480, quickChatPrice: 149.90 }
+      { id: '10m', label: '10 min', summaryLabel: '10-min', minutes: 10, quickChatPrice: 4.40, hint: 'Quick tip', badge: 'Popular' },
+      { id: '30m', label: '30 min', summaryLabel: '30-min', minutes: 30, quickChatPrice: 12.90, hint: 'Meal & route' },
+      { id: '1h', label: '1 hour', summaryLabel: '1-hour', minutes: 60, quickChatPrice: 24.90, hint: 'Area walk' },
+      { id: '3h', label: '3 hours', summaryLabel: '3-hour', minutes: 180, quickChatPrice: 59.90, hint: 'Top-rated guides' },
+      { id: '4h', label: 'Half day (4h)', summaryLabel: 'Half-day (4h)', minutes: 240, quickChatPrice: 74.90, hint: 'Top-rated guides' },
+      { id: '8h', label: 'Full day (8h)', summaryLabel: 'Full-day (8h)', minutes: 480, quickChatPrice: 149.90, hint: 'Top-rated guides' }
     ];
 
     const SESSION_MODES = [
@@ -582,7 +582,7 @@
     });
 
     function handleOverlayBackRequest(fromPopState = false) {
-      if (state.matchingTimeoutId) {
+      if (state.matchingTimeoutId || pendingMatchGuide) {
         cancelMatching(fromPopState);
         return;
       }
@@ -647,6 +647,7 @@
         clearTimeout(state.matchingTimeoutId);
         state.matchingTimeoutId = null;
       }
+      pendingMatchGuide = null;
       if (state.activeSession && state.activeSession.timerId) {
         clearInterval(state.activeSession.timerId);
         state.activeSession = null;
@@ -907,13 +908,13 @@
               </div>
             </div>
 
-            <!-- Message Price Strip -->
+            <!-- All-In Message Price Strip -->
             <div class="mt-4 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5">
-              <div class="text-xs font-semibold text-navogo-muted text-center mb-2">Message rates · + ${fmtSGD(BOOKING_FEE)} booking fee</div>
+              <div class="text-xs font-semibold text-navogo-muted text-center mb-2">All-in Message rates · includes ${fmtSGD(BOOKING_FEE)} fee</div>
               <div class="grid grid-cols-3 gap-2 text-center">
                 ${SESSION_LENGTHS.slice(0, 3).map((len, i) => `
                   <div class="${i === 1 ? 'border-x border-navogo-border' : ''}">
-                    <div class="text-sm font-bold text-navogo-ink">${fmtSGD(len.quickChatPrice)}</div>
+                    <div class="text-sm font-bold text-navogo-ink">${fmtSGD(calculatePricing(len.id, 'Message').total)}</div>
                     <div class="text-xs text-navogo-muted">${escapeHtml(len.label)}</div>
                   </div>
                 `).join('')}
@@ -943,6 +944,8 @@
       step: 1,
       slideDir: 'next'
     };
+    let matchSkippedIds = [];
+    let pendingMatchGuide = null;
 
     function openConnectSheet(category = 'Food', preferredGuideId = null, startStep = 1) {
       if (state.isOffline) {
@@ -956,6 +959,8 @@
         return;
       }
 
+      matchSkippedIds = [];
+      pendingMatchGuide = null;
       connectConfig = {
         category,
         lengthId: '10m',
@@ -1028,29 +1033,29 @@
           <div class="${slideAnim} flex-1 flex flex-col">
             <div class="mb-5">
               <h2 id="connect-sheet-title" class="font-display text-xl font-bold text-navogo-ink">How long do you need?</h2>
-              <p class="text-sm text-navogo-muted mt-1">Choose a session length for ${escapeHtml(connectConfig.category)}</p>
+              <p class="text-sm text-navogo-muted mt-1">All-in pricing for ${escapeHtml(connectConfig.category)} — no surprise fees</p>
             </div>
             <div class="grid grid-cols-3 gap-2.5 mb-5">
               ${SESSION_LENGTHS.map(len => {
                 const selected = connectConfig.lengthId === len.id;
                 const p = calculatePricing(len.id, connectConfig.mode);
-                const isLong = ['3h', '4h', '8h'].includes(len.id);
                 return `
-                  <button type="button" aria-pressed="${selected}" onclick="connectConfig.lengthId='${len.id}'; renderConnectSheet(false);" class="min-h-[82px] px-2 py-3 rounded-2xl border-2 text-center flex flex-col items-center justify-center gap-1 transition ${
+                  <button type="button" aria-pressed="${selected}" onclick="connectConfig.lengthId='${len.id}'; renderConnectSheet(false);" class="relative min-h-[88px] px-2 py-3 rounded-2xl border-2 text-center flex flex-col items-center justify-center gap-1 transition ${
                     selected
                       ? 'bg-navogo-tealTint border-navogo-teal text-navogo-ink'
                       : 'bg-white border-navogo-border text-navogo-ink hover:border-navogo-teal/40'
                   }">
+                    ${len.badge ? `<span class="absolute -top-2.5 left-1/2 -translate-x-1/2 text-[10px] font-bold uppercase tracking-wide bg-navogo-navy text-navogo-teal px-2 py-0.5 rounded-full whitespace-nowrap">${escapeHtml(len.badge)}</span>` : ''}
                     <span class="text-sm font-bold leading-tight">${len.label}</span>
-                    <span class="text-xs ${selected ? 'text-navogo-tealDeep font-bold' : 'text-navogo-muted font-medium'}">${fmtSGD(p.sessionPrice)}</span>
-                    ${isLong ? `<span class="text-[10px] text-navogo-muted leading-tight">Top-rated guides</span>` : ''}
+                    <span class="text-xs ${selected ? 'text-navogo-tealDeep font-bold' : 'text-navogo-ink/80 font-semibold'}">${fmtSGD(p.total)}</span>
+                    ${len.hint ? `<span class="text-[10px] text-navogo-muted leading-tight">${escapeHtml(len.hint)}</span>` : ''}
                   </button>
                 `;
               }).join('')}
             </div>
-            <div class="mb-6 px-3.5 py-2.5 rounded-xl bg-navogo-bg border border-navogo-border text-xs text-navogo-muted flex items-center justify-between gap-2">
-              <span>Message starts from <strong class="text-navogo-ink">${fmtSGD(calculatePricing(connectConfig.lengthId, 'Message').sessionPrice)}</strong></span>
-              <span>+ ${fmtSGD(BOOKING_FEE)} fee</span>
+            <div class="mb-6 px-3.5 py-2.5 rounded-xl bg-navogo-bg border border-navogo-border text-xs text-navogo-muted flex items-center justify-center gap-1.5 text-center">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-navogo-tealDeep shrink-0" aria-hidden="true"></i>
+              <span>All-in total · includes ${fmtSGD(BOOKING_FEE)} platform fee · charged only after session</span>
             </div>
             <button type="button" onclick="setConnectStep(3)" class="mt-auto w-full min-h-[52px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition">
               <span>Continue</span>
@@ -1063,7 +1068,7 @@
           <div class="${slideAnim} flex-1 flex flex-col">
             <div class="mb-4">
               <h2 id="connect-sheet-title" class="font-display text-xl font-bold text-navogo-ink">How would you like to connect?</h2>
-              <p class="text-sm text-navogo-muted mt-1">${escapeHtml(connectConfig.category)} · ${escapeHtml(pricing.len.label)}</p>
+              <p class="text-sm text-navogo-muted mt-1">${escapeHtml(connectConfig.category)} · ${escapeHtml(pricing.len.label)} · All-in total</p>
             </div>
 
             <div class="space-y-2.5 mb-4">
@@ -1088,7 +1093,10 @@
                         <div class="text-xs text-navogo-muted mt-0.5">${!supported && preferred ? `Not offered by ${escapeHtml(preferred.name)}` : m.subtitle}</div>
                       </div>
                     </div>
-                    <span class="text-sm font-bold shrink-0 ${selected ? 'text-navogo-tealDeep' : 'text-navogo-ink'}">${fmtSGD(mp.sessionPrice)}</span>
+                    <div class="text-right shrink-0">
+                      <div class="text-sm font-bold ${selected ? 'text-navogo-tealDeep' : 'text-navogo-ink'}">${fmtSGD(mp.total)}</div>
+                      <div class="text-[10px] text-navogo-muted">all-in</div>
+                    </div>
                   </button>
                 `;
               }).join('')}
@@ -1105,15 +1113,20 @@
               </div>
             </button>
 
-            <!-- Pricing Summary Line -->
-            <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-navogo-tealTint text-xs text-navogo-ink">
-              <span class="font-bold">${fmtSGD(pricing.sessionPrice)}</span> + ${fmtSGD(pricing.bookingFee)} booking fee · <span class="text-navogo-tealDeep font-semibold">85% goes to your guide</span>
+            <!-- Warm Local Impact Reassurance -->
+            <div class="mb-4 px-3.5 py-2.5 rounded-xl bg-navogo-tealTint text-xs text-navogo-ink flex items-center gap-2">
+              <i data-lucide="heart" class="w-4 h-4 text-navogo-tealDeep shrink-0" aria-hidden="true"></i>
+              <span><strong class="text-navogo-tealDeep">85% goes directly to your local guide</strong> · includes ${fmtSGD(pricing.bookingFee)} platform fee</span>
             </div>
 
             <button type="button" onclick="startMatching()" class="mt-auto w-full min-h-[52px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition">
-              <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
-              <span>${preferred ? `Connect with ${escapeHtml(preferred.name)} · ${fmtSGD(pricing.total)}` : `Match with Local Guide · ${fmtSGD(pricing.total)}`}</span>
+              <i data-lucide="sparkles" class="w-4 h-4" aria-hidden="true"></i>
+              <span>${preferred ? `See ${escapeHtml(preferred.name)} · ${fmtSGD(pricing.total)}` : `Find My Local Guide · ${fmtSGD(pricing.total)}`}</span>
             </button>
+            <p class="mt-2.5 text-center text-[11px] text-navogo-muted flex items-center justify-center gap-1.5">
+              <i data-lucide="lock" class="w-3 h-3 text-navogo-tealDeep shrink-0" aria-hidden="true"></i>
+              <span>No charge now · Charged only after session · PayNow, Apple Pay &amp; Card</span>
+            </p>
           </div>
         `;
       }
@@ -1157,10 +1170,11 @@
       `);
     }
 
-    // Step B: Matching State
+    // Step B: Matching State -> Guide Found Preview Card
     function startMatching() {
       const preferred = GUIDES.find(g => g.id === connectConfig.preferredGuideId && !state.blockedGuideIds.includes(g.id));
       const pricing = calculatePricing(connectConfig.lengthId, connectConfig.mode);
+      pendingMatchGuide = null;
 
       openOverlayContainer(`
         <div role="dialog" aria-modal="true" aria-label="Matching with local guide" class="fixed inset-0 h-app bg-navogo-navy text-[#F8FAFC] flex flex-col items-center justify-center p-6 text-center animate-sheet">
@@ -1170,33 +1184,142 @@
               <i data-lucide="compass" class="w-8 h-8"></i>
             </div>
           </div>
-          <h2 class="font-display text-xl font-bold text-[#F8FAFC]">${preferred ? `Connecting to ${escapeHtml(preferred.name)}...` : 'Matching with a verified local...'}</h2>
+          <h2 class="font-display text-xl font-bold text-[#F8FAFC]">${preferred ? `Checking if ${escapeHtml(preferred.name)} is free...` : 'Finding your verified local...'}</h2>
           <p class="text-sm font-medium text-navogo-teal mt-1.5">Usually matched in under 5 minutes</p>
-          <p class="text-sm text-[#F8FAFC]/75 mt-1">Finding the best ${escapeHtml(connectConfig.category)} guide in ${escapeHtml(state.city)}</p>
+          <p class="text-sm text-[#F8FAFC]/75 mt-1">Matching the best ${escapeHtml(connectConfig.category)} guide in ${escapeHtml(state.city)}</p>
           <div class="mt-4 max-w-sm bg-white/10 border border-white/15 rounded-2xl px-4 py-3 text-xs text-[#F8FAFC]/90 leading-relaxed">
-            Payment hold: <strong>${fmtSGD(pricing.total)}</strong> (${fmtSGD(pricing.sessionPrice)} session + ${fmtSGD(pricing.bookingFee)} booking fee). Charged only after your session ends.
+            <strong>${fmtSGD(pricing.total)} all-in</strong> — you won't be charged until your session ends. Cancel anytime before starting.
           </div>
           <button type="button" onclick="cancelMatching()" class="mt-7 min-h-[48px] px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[#F8FAFC] text-sm font-semibold transition">
-            Cancel Matching
+            Cancel
           </button>
         </div>
       `);
 
       state.matchingTimeoutId = setTimeout(() => {
         state.matchingTimeoutId = null;
-        const isAvailable = (g) => g.online && !state.blockedGuideIds.includes(g.id) && g.modes.includes(connectConfig.mode);
-        let guide = GUIDES.find(g => g.id === connectConfig.preferredGuideId && isAvailable(g));
+        const isEligible = (g) => g.online && !state.blockedGuideIds.includes(g.id) && g.modes.includes(connectConfig.mode);
+        const isFresh = (g) => isEligible(g) && !matchSkippedIds.includes(g.id);
+
+        let guide = GUIDES.find(g => g.id === connectConfig.preferredGuideId && isFresh(g));
         if (!guide) {
-          guide = GUIDES.find(g => isAvailable(g) && g.categories.includes(connectConfig.category))
-            || GUIDES.find(g => isAvailable(g));
+          guide = GUIDES.find(g => isFresh(g) && g.categories.includes(connectConfig.category))
+            || GUIDES.find(g => isFresh(g));
+        }
+        if (!guide && matchSkippedIds.length > 0) {
+          matchSkippedIds = [];
+          guide = GUIDES.find(g => isEligible(g) && g.categories.includes(connectConfig.category))
+            || GUIDES.find(g => isEligible(g));
         }
         if (!guide) {
           closeOverlay();
           showToast('No other guides available right now. Try another mode or topic.', 'error');
           return;
         }
-        launchLiveSession(guide);
-      }, 1200);
+        pendingMatchGuide = guide;
+        renderMatchedGuidePreview(guide);
+      }, 1100);
+    }
+
+    function renderMatchedGuidePreview(guide) {
+      const pricing = calculatePricing(connectConfig.lengthId, connectConfig.mode);
+      const modeObj = SESSION_MODES.find(m => m.id === connectConfig.mode) || SESSION_MODES[0];
+      const otherEligibleCount = GUIDES.filter(g => g.online && !state.blockedGuideIds.includes(g.id) && g.modes.includes(connectConfig.mode) && g.id !== guide.id).length;
+
+      openOverlayContainer(`
+        <div role="dialog" aria-modal="true" aria-labelledby="guide-found-title" class="fixed inset-0 h-app bg-navogo-navy/95 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto no-scrollbar">
+          <div class="w-full max-w-sm bg-white rounded-3xl border border-navogo-border p-5 shadow-2xl animate-sheet my-auto">
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold text-navogo-tealDeep bg-navogo-tealTint px-3 py-1 rounded-full">
+                <span class="w-2 h-2 rounded-full bg-navogo-teal animate-pulse" aria-hidden="true"></span>
+                Guide Found · Ready now
+              </span>
+              <button type="button" onclick="cancelMatching()" aria-label="Cancel match" class="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-navogo-muted hover:bg-navogo-bg transition">
+                <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="text-center">
+              <div class="flex justify-center mb-3">
+                ${renderGuideAvatar(guide, 'w-20 h-20', 'text-xl', 'ring-4 ring-navogo-teal/25')}
+              </div>
+              <div class="flex items-center justify-center gap-1.5">
+                <h2 id="guide-found-title" class="font-display text-lg font-bold text-navogo-ink">${escapeHtml(guide.name)}</h2>
+                <i data-lucide="shield-check" class="w-4 h-4 text-navogo-teal" aria-label="Verified Guide"></i>
+              </div>
+              <div class="flex items-center justify-center gap-1.5 mt-0.5 text-xs text-navogo-muted">
+                <i data-lucide="star" class="w-3.5 h-3.5 text-navogo-gold fill-navogo-gold" aria-hidden="true"></i>
+                <span class="font-semibold text-navogo-ink">${guide.rating}</span>
+                <span>(${guide.reviews} sessions)</span>
+              </div>
+              <div class="text-xs text-navogo-muted mt-0.5">${escapeHtml(guide.languages.join(', '))}</div>
+              <p class="text-xs text-navogo-ink/80 leading-relaxed mt-2.5 line-clamp-2">${escapeHtml(guide.bio)}</p>
+              <div class="flex flex-wrap justify-center gap-1.5 mt-2.5">
+                ${guide.tags.map(t => `<span class="text-[11px] font-medium text-navogo-ink bg-navogo-secondary px-2.5 py-0.5 rounded-full">${escapeHtml(t)}</span>`).join('')}
+              </div>
+            </div>
+
+            <!-- Transparent All-In Commitment Summary -->
+            <div class="mt-4 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs text-navogo-muted">
+                  <div class="font-bold text-navogo-ink">${escapeHtml(pricing.len.label)} ${escapeHtml(connectConfig.mode)}</div>
+                  <div>${escapeHtml(connectConfig.category)} · ${connectConfig.gps ? 'Session-only GPS on' : 'Location off'}</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-base font-display font-bold text-navogo-ink">${fmtSGD(pricing.total)}</div>
+                  <div class="text-[10px] text-navogo-tealDeep font-semibold">Charged after</div>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-navogo-border/80 flex items-center justify-between text-[11px] text-navogo-muted">
+                <span class="text-navogo-tealDeep font-medium">${fmtSGD(pricing.guideEarns)} (85%) goes to ${escapeHtml(guide.name)}</span>
+                <span>All-in</span>
+              </div>
+            </div>
+
+            <div class="mt-4 space-y-2">
+              <button type="button" onclick="confirmMatchedGuide()" class="w-full min-h-[50px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition">
+                <i data-lucide="${modeObj.icon}" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Start Session with ${escapeHtml(guide.name)}</span>
+              </button>
+              <button type="button" onclick="findAnotherGuide()" class="w-full min-h-[44px] bg-navogo-secondary hover:bg-navogo-secondary/80 text-navogo-ink text-xs font-semibold py-2.5 rounded-xl transition">
+                ${otherEligibleCount > 0 ? 'Find Another Guide' : 'Back to Options'}
+              </button>
+            </div>
+
+            <p class="mt-2.5 text-center text-[11px] text-navogo-muted">
+              Free to cancel now · PayNow, Apple Pay or Card after session
+            </p>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmMatchedGuide() {
+      if (!pendingMatchGuide) return;
+      const guide = pendingMatchGuide;
+      pendingMatchGuide = null;
+      launchLiveSession(guide);
+    }
+
+    function findAnotherGuide() {
+      if (!pendingMatchGuide) {
+        renderConnectSheet(false);
+        return;
+      }
+      const otherEligible = GUIDES.filter(g => g.online && !state.blockedGuideIds.includes(g.id) && g.modes.includes(connectConfig.mode) && g.id !== pendingMatchGuide.id);
+      if (otherEligible.length === 0) {
+        pendingMatchGuide = null;
+        renderConnectSheet(false);
+        showToast(`No other guides are online for ${connectConfig.mode} right now.`);
+        return;
+      }
+      if (!matchSkippedIds.includes(pendingMatchGuide.id)) {
+        matchSkippedIds.push(pendingMatchGuide.id);
+      }
+      connectConfig.preferredGuideId = null;
+      pendingMatchGuide = null;
+      startMatching();
     }
 
     function cancelMatching(fromPopState = false) {
@@ -1204,11 +1327,13 @@
         clearTimeout(state.matchingTimeoutId);
         state.matchingTimeoutId = null;
       }
+      pendingMatchGuide = null;
+      pendingMatchGuide = null;
       if (fromPopState) {
         closeOverlay(null, true);
       } else {
-        renderConnectSheet();
-        showToast('Matching cancelled');
+        renderConnectSheet(false);
+        showToast('Cancelled — no charge was made');
       }
     }
 
@@ -1811,39 +1936,54 @@
               <p class="text-xs text-navogo-muted mt-0.5">${escapeHtml(bookedLabel)} ${escapeHtml(bookedMode)} · ${escapeHtml(category)}</p>
             </div>
 
-            <!-- Booked Price Breakdown -->
-            <div class="mt-4 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5 text-xs space-y-1.5">
-              <div class="flex justify-between gap-2">
-                <span class="text-navogo-muted">Session (${escapeHtml(bookedLabel)} ${escapeHtml(bookedMode)})</span>
-                <span class="font-semibold text-navogo-ink">${fmtSGD(pricing.sessionPrice)}</span>
+            <!-- Pins Dropped (Value First) -->
+            <div class="mt-4 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5">
+              <div class="text-xs font-bold text-navogo-ink mb-1.5 flex items-center gap-1.5">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-navogo-tealDeep" aria-hidden="true"></i>
+                <span>Pins saved for you</span>
               </div>
-              <div class="flex justify-between gap-2">
-                <span class="text-navogo-muted">Booking fee</span>
-                <span class="font-semibold text-navogo-ink">${fmtSGD(pricing.bookingFee)}</span>
-              </div>
-              <div class="pt-1.5 border-t border-navogo-border flex justify-between gap-2 text-sm">
-                <span class="font-bold text-navogo-ink">Total</span>
-                <span class="font-bold text-navogo-ink">${fmtSGD(pricing.total)}</span>
-              </div>
-              <div class="text-navogo-tealDeep font-semibold pt-0.5">
-                Your guide earns ${fmtSGD(pricing.guideEarns)} (85%)
-              </div>
-            </div>
-
-            <!-- Pins Dropped -->
-            <div class="mt-3.5 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5">
-              <div class="text-xs font-bold text-navogo-ink mb-1.5">Pins dropped</div>
               <ul class="space-y-1 text-xs text-navogo-ink/85">
                 ${pins.map(p => `<li class="flex items-start gap-1.5"><span class="text-navogo-tealDeep font-bold" aria-hidden="true">•</span><span>${escapeHtml(p)}</span></li>`).join('')}
               </ul>
             </div>
 
-            <!-- Key Tips -->
+            <!-- Key Tips (Value First) -->
             <div class="mt-3 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5">
-              <div class="text-xs font-bold text-navogo-ink mb-1.5">Key tips</div>
+              <div class="text-xs font-bold text-navogo-ink mb-1.5 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-navogo-tealDeep" aria-hidden="true"></i>
+                <span>Local tips from ${escapeHtml(guide.name)}</span>
+              </div>
               <ul class="space-y-1.5 text-xs text-navogo-ink/85 leading-relaxed">
                 ${tips.map(t => `<li class="flex items-start gap-1.5"><span class="text-navogo-tealDeep font-bold" aria-hidden="true">•</span><span>${escapeHtml(t)}</span></li>`).join('')}
               </ul>
+            </div>
+
+            <!-- Warm, Compact Payment Summary with Expandable Receipt -->
+            <div class="mt-3 bg-navogo-tealTint/60 rounded-2xl border border-navogo-teal/30 p-3.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-navogo-ink text-sm">Total paid · ${fmtSGD(pricing.total)}</div>
+                  <div class="text-navogo-tealDeep font-semibold mt-0.5">${escapeHtml(guide.name)} earns ${fmtSGD(pricing.guideEarns)} (85%)</div>
+                </div>
+                <span class="text-[11px] font-medium text-navogo-muted bg-white/80 px-2.5 py-1 rounded-full border border-navogo-border/60 shrink-0">All-in</span>
+              </div>
+              <details class="mt-2.5 pt-2 border-t border-navogo-teal/20">
+                <summary class="cursor-pointer font-semibold text-navogo-muted hover:text-navogo-ink select-none">View receipt breakdown</summary>
+                <div class="mt-2 space-y-1 text-xs">
+                  <div class="flex justify-between gap-2">
+                    <span class="text-navogo-muted">Session (${escapeHtml(bookedLabel)} ${escapeHtml(bookedMode)})</span>
+                    <span class="font-semibold text-navogo-ink">${fmtSGD(pricing.sessionPrice)}</span>
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span class="text-navogo-muted">Platform fee</span>
+                    <span class="font-semibold text-navogo-ink">${fmtSGD(pricing.bookingFee)}</span>
+                  </div>
+                  <div class="pt-1 border-t border-navogo-teal/20 flex justify-between gap-2 font-bold text-navogo-ink">
+                    <span>Total</span>
+                    <span>${fmtSGD(pricing.total)}</span>
+                  </div>
+                </div>
+              </details>
             </div>
 
             <!-- Rating -->
