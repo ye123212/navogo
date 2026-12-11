@@ -284,9 +284,9 @@
     ];
 
     const SESSION_MODES = [
-      { id: 'Quick Chat', subtitle: 'text & pins', icon: 'message-square', multiplier: 1.00 },
-      { id: 'Voice Guide', subtitle: 'live audio', icon: 'phone', multiplier: 1.15 },
-      { id: 'Walk with Me', subtitle: 'live video', icon: 'video', multiplier: 1.25 }
+      { id: 'Message', subtitle: 'text & pins', icon: 'message-square', multiplier: 1.00 },
+      { id: 'Voice Call', subtitle: 'live audio', icon: 'phone', multiplier: 1.15 },
+      { id: 'Video Call', subtitle: 'live video', icon: 'video', multiplier: 1.25 }
     ];
 
     const BOOKING_FEE = 0.50;
@@ -320,10 +320,10 @@
         categories: ['Food', 'Hidden Gems', 'Other'],
         status: 'Live Now',
         online: true,
-        modes: ['Quick Chat', 'Voice Guide', 'Walk with Me'],
+        modes: ['Message', 'Voice Call', 'Video Call'],
         bio: 'Born and raised near Tiong Bahru. I help first-time visitors skip overpriced tourist stalls and order like a true Singaporean.',
         hobbies: ['Heritage Hawkers', 'Kopi Culture', 'Neighborhood Walks'],
-        accessibilityNote: 'Remote guide working from home via NavoGO Inclusive Program · STB-licensed for Walk with Me.'
+        accessibilityNote: 'Remote guide working from home via NavoGO Inclusive Program · STB-licensed for Video Call.'
       },
       {
         id: 'ahmad',
@@ -338,7 +338,7 @@
         categories: ['Route', 'Culture & Etiquette', 'Other'],
         status: 'Live Now',
         online: true,
-        modes: ['Quick Chat', 'Voice Guide'],
+        modes: ['Message', 'Voice Call'],
         bio: 'Former transit enthusiast who knows every MRT exit, sheltered walkway, and Kampong Glam cultural nuance.',
         hobbies: ['Urban Transit', 'Malay Heritage', 'Halal Food Trails'],
         accessibilityNote: 'Certified Inclusive Guide · Specializes in live navigation & cultural etiquette.'
@@ -356,7 +356,7 @@
         categories: ['Food', 'Culture & Etiquette', 'Hidden Gems'],
         status: 'Live Now',
         online: true,
-        modes: ['Quick Chat', 'Voice Guide'],
+        modes: ['Message', 'Voice Call'],
         bio: 'Little India & Chinatown history buff. Ask me about vegetarian local gems, temple etiquette, or spice-free ordering.',
         hobbies: ['Architecture', 'Spice-Free Local Food', 'Storytelling'],
         accessibilityNote: 'Certified Inclusive Guide · Available for live sessions across Little India & Chinatown.'
@@ -374,10 +374,10 @@
         categories: ['Photo Help', 'Food', 'Hidden Gems'],
         status: 'Offline now',
         online: false,
-        modes: ['Quick Chat'],
-        bio: 'Street photographer and budget food hunter. I guide visitors to golden-hour shophouse angles and late-night hawker gems via Quick Chat.',
+        modes: ['Message'],
+        bio: 'Street photographer and budget food hunter. I guide visitors to golden-hour shophouse angles and late-night hawker gems via Message.',
         hobbies: ['Street Photography', 'Hokkien Dialect', 'Supper Spots'],
-        accessibilityNote: 'Specializes in Quick Chat sessions for photography & budget local food.'
+        accessibilityNote: 'Specializes in Message sessions for photography & budget local food.'
       }
     ];
 
@@ -396,6 +396,10 @@
     }
 
     const persisted = loadPersistedState();
+    const LEGACY_MODE_MAP = { 'Quick Chat': 'Message', 'Voice Guide': 'Voice Call', 'Walk with Me': 'Video Call' };
+    if (persisted.guideAppData && Array.isArray(persisted.guideAppData.modes)) {
+      persisted.guideAppData.modes = [...new Set(persisted.guideAppData.modes.map(m => LEGACY_MODE_MAP[m] || m))];
+    }
 
     const state = {
       activeTab: 'home',
@@ -418,7 +422,7 @@
         stbLicence: '',
         photoIdFile: '',
         residencyFile: '',
-        modes: ['Quick Chat']
+        modes: ['Message']
       },
       activeSession: null,
       blockedGuideIds: [],
@@ -897,15 +901,15 @@
               <div>
                 <h3 class="text-xs font-semibold uppercase tracking-wider text-navogo-muted">Supported Modes</h3>
                 <div class="flex flex-wrap gap-2 mt-1.5">
-                  ${g.modes.map(m => `<span class="text-xs font-semibold text-navogo-tealDeep bg-navogo-tealTint px-3 py-1 rounded-full">${escapeHtml(m === 'Walk with Me' ? 'Walk with Me (live video)' : m)}</span>`).join('')}
+                  ${g.modes.map(m => `<span class="text-xs font-semibold text-navogo-tealDeep bg-navogo-tealTint px-3 py-1 rounded-full">${escapeHtml(m)}</span>`).join('')}
                 </div>
                 <p class="text-xs text-navogo-muted mt-2">${escapeHtml(g.accessibilityNote)}</p>
               </div>
             </div>
 
-            <!-- Quick Chat Price Strip -->
+            <!-- Message Price Strip -->
             <div class="mt-4 bg-navogo-bg rounded-2xl border border-navogo-border p-3.5">
-              <div class="text-xs font-semibold text-navogo-muted text-center mb-2">Quick Chat rates · + ${fmtSGD(BOOKING_FEE)} booking fee</div>
+              <div class="text-xs font-semibold text-navogo-muted text-center mb-2">Message rates · + ${fmtSGD(BOOKING_FEE)} booking fee</div>
               <div class="grid grid-cols-3 gap-2 text-center">
                 ${SESSION_LENGTHS.slice(0, 3).map((len, i) => `
                   <div class="${i === 1 ? 'border-x border-navogo-border' : ''}">
@@ -933,7 +937,7 @@
     let connectConfig = {
       category: 'Food',
       lengthId: '10m',
-      mode: 'Quick Chat',
+      mode: 'Message',
       gps: true,
       preferredGuideId: null,
       step: 1,
@@ -955,7 +959,7 @@
       connectConfig = {
         category,
         lengthId: '10m',
-        mode: 'Quick Chat',
+        mode: 'Message',
         gps: state.privacy.location,
         preferredGuideId,
         step: startStep,
@@ -1045,7 +1049,7 @@
               }).join('')}
             </div>
             <div class="mb-6 px-3.5 py-2.5 rounded-xl bg-navogo-bg border border-navogo-border text-xs text-navogo-muted flex items-center justify-between gap-2">
-              <span>Quick Chat starts from <strong class="text-navogo-ink">${fmtSGD(calculatePricing(connectConfig.lengthId, 'Quick Chat').sessionPrice)}</strong></span>
+              <span>Message starts from <strong class="text-navogo-ink">${fmtSGD(calculatePricing(connectConfig.lengthId, 'Message').sessionPrice)}</strong></span>
               <span>+ ${fmtSGD(BOOKING_FEE)} fee</span>
             </div>
             <button type="button" onclick="setConnectStep(3)" class="mt-auto w-full min-h-[52px] bg-navogo-teal hover:bg-navogo-teal/90 active:scale-[0.98] text-navogo-navy text-sm font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition">
@@ -1208,7 +1212,7 @@
       }
     }
 
-    // Step C: Active Live Session (Countdown Timer, ⋮ Safety Menu, Auto-Translate, Walk with Me Video Tile, Full-View Map)
+    // Step C: Active Live Session (Countdown Timer, ⋮ Safety Menu, Auto-Translate, Video Call Tile, Full-View Map)
     function launchLiveSession(guide) {
       const pricing = calculatePricing(connectConfig.lengthId, connectConfig.mode);
       const greetings = {
@@ -1281,7 +1285,7 @@
           <button type="button" onclick="state.activeSession.muted=!state.activeSession.muted; renderLiveSession();" aria-label="${s.muted ? 'Unmute microphone' : 'Mute microphone'}" aria-pressed="${s.muted}" class="w-12 h-12 rounded-full border flex items-center justify-center transition ${s.muted ? 'bg-red-50 border-red-300 text-navogo-danger' : 'bg-navogo-bg border-navogo-border text-navogo-ink'}">
             <i data-lucide="${s.muted ? 'mic-off' : 'mic'}" class="w-5 h-5" aria-hidden="true"></i>
           </button>
-          ${s.mode === 'Walk with Me' ? `
+          ${s.mode === 'Video Call' ? `
             <button type="button" onclick="state.activeSession.camOff=!state.activeSession.camOff; renderLiveSession();" aria-label="${s.camOff ? 'Turn camera on' : 'Turn camera off'}" aria-pressed="${s.camOff}" class="w-12 h-12 rounded-full border flex items-center justify-center transition ${s.camOff ? 'bg-red-50 border-red-300 text-navogo-danger' : 'bg-navogo-bg border-navogo-border text-navogo-ink'}">
               <i data-lucide="${s.camOff ? 'video-off' : 'video'}" class="w-5 h-5" aria-hidden="true"></i>
             </button>
@@ -1296,8 +1300,8 @@
     function renderLiveSession() {
       const s = state.activeSession;
       if (!s) return;
-      const isCallHud = s.mode === 'Voice Guide' || s.mode === 'Walk with Me';
-      const isWalkWithMe = s.mode === 'Walk with Me';
+      const isCallHud = s.mode === 'Voice Call' || s.mode === 'Video Call';
+      const isVideoCall = s.mode === 'Video Call';
 
       openOverlayContainer(`
         <div role="dialog" aria-modal="true" aria-label="Live guide session with ${escapeHtml(s.guide.name)}" class="fixed inset-0 h-app bg-navogo-bg flex flex-col overflow-hidden">
@@ -1357,11 +1361,11 @@
           <!-- Adaptive Workspace: Stacked on Mobile, Split on Tablet/PC -->
           <div class="flex-1 min-h-0 w-full max-w-6xl mx-auto flex flex-col md:grid md:grid-cols-12 md:p-5 md:gap-5 overflow-hidden">
 
-            <!-- Left Column: Optional Walk with Me Video Tile + Full-View Map + Mode Switcher -->
+            <!-- Left Column: Optional Video Call Tile + Full-View Map + Mode Switcher -->
             <div class="shrink-0 md:col-span-5 flex flex-col md:bg-white md:rounded-2xl md:border md:border-navogo-border md:overflow-hidden">
 
-              ${isWalkWithMe ? `
-                <!-- Walk with Me Live Video Placeholder Tile -->
+              ${isVideoCall ? `
+                <!-- Video Call Live Video Placeholder Tile -->
                 <div class="relative h-24 md:h-36 bg-navogo-navy border-b border-white/10 overflow-hidden shrink-0 flex items-center justify-between px-4">
                   <div class="absolute inset-0 opacity-25 pointer-events-none" aria-hidden="true">
                     <svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
@@ -1388,7 +1392,7 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-navogo-navy animate-pulse" aria-hidden="true"></span>
                         ${s.camOff ? 'Video Paused' : 'Live Video'}
                       </div>
-                      <div class="text-xs font-semibold text-white mt-1">${escapeHtml(s.guide.name)} · Walk with Me</div>
+                      <div class="text-xs font-semibold text-white mt-1">${escapeHtml(s.guide.name)} · Video Call</div>
                     </div>
                   </div>
                   <span class="relative z-10 text-[11px] text-white/75 font-medium hidden sm:inline">STB-licensed guide</span>
@@ -2164,8 +2168,8 @@
     function renderSafetySection() {
       const privacyControls = [
         { key: 'location', label: 'Location', desc: 'Session-only GPS during active help' },
-        { key: 'camera', label: 'Camera', desc: 'Used only for Walk with Me live video' },
-        { key: 'audio', label: 'Audio', desc: 'Used for Voice Guide & Walk with Me' }
+        { key: 'camera', label: 'Camera', desc: 'Used only for Video Call' },
+        { key: 'audio', label: 'Audio', desc: 'Used for Voice Call & Video Call' }
       ];
 
       return `
@@ -2245,7 +2249,7 @@
                 </div>
               `).join('')}
               <p class="text-xs text-navogo-tealDeep bg-navogo-tealTint rounded-xl px-3 py-2.5 font-medium">
-                Walk with Me (live video) is offered only by STB-licensed tourist guides.
+                Video Call is offered only by STB-licensed tourist guides.
               </p>
             </section>
           </div>
@@ -2342,11 +2346,11 @@
       }
 
       const guideModes = [
-        { id: 'Quick Chat', note: 'chat-only is fine, great for Deaf guides' },
-        { id: 'Voice Guide', note: 'live audio sessions' },
-        { id: 'Walk with Me', note: 'live video (STB licence required)' }
+        { id: 'Message', note: 'chat-only is fine, great for Deaf guides' },
+        { id: 'Voice Call', note: 'live audio sessions' },
+        { id: 'Video Call', note: 'live video (STB licence required)' }
       ];
-      const walkSelected = state.guideAppData.modes.includes('Walk with Me');
+      const videoSelected = state.guideAppData.modes.includes('Video Call');
       const errs = state.guideAppErrors || {};
 
       return `
@@ -2355,7 +2359,7 @@
             <span class="text-xs font-semibold text-navogo-teal bg-navogo-teal/15 px-2.5 py-0.5 rounded-full">Payout: 85–90%</span>
             <h2 class="font-display text-lg font-bold text-[#F8FAFC] mt-2.5">Keep 85% of every session, up to 90% as a top-rated guide</h2>
             <p class="text-sm text-[#F8FAFC]/75 mt-2 leading-relaxed">
-              Designed for PWDs and Singapore residents (18+) who know their city best. Work flexibly from home via Quick Chat or Voice Guide. Licensed tourist guides can also offer Walk with Me.
+              Designed for PWDs and Singapore residents (18+) who know their city best. Work flexibly from home via Message or Voice Call. Licensed tourist guides can also offer Video Call.
             </p>
           </div>
 
@@ -2394,7 +2398,7 @@
               </div>
             </fieldset>
 
-            ${walkSelected ? `
+            ${videoSelected ? `
               <div>
                 <label for="guide-stb-input" class="block text-xs font-semibold text-navogo-ink">STB Tourist Guide Licence number <span class="text-navogo-danger">*</span></label>
                 <input id="guide-stb-input" type="text" required value="${escapeHtml(state.guideAppData.stbLicence)}" oninput="state.guideAppData.stbLicence=this.value; state.guideAppErrors.stbLicence='';" placeholder="e.g., TG-12345" aria-invalid="${Boolean(errs.stbLicence)}" class="mt-1.5 w-full min-h-[48px] bg-navogo-bg border ${errs.stbLicence ? 'border-navogo-danger' : 'border-navogo-border'} rounded-xl px-3.5 py-2.5 text-base text-navogo-ink placeholder:text-navogo-muted focus:outline-none focus:border-navogo-teal" />
@@ -2438,8 +2442,8 @@
       const errors = {};
       if (!state.guideAppData.name.trim()) errors.name = 'Please enter your full name.';
       if (!state.guideAppData.hobbies.trim()) errors.hobbies = 'Please list at least one local specialty.';
-      if (state.guideAppData.modes.includes('Walk with Me') && !state.guideAppData.stbLicence.trim()) {
-        errors.stbLicence = 'STB Tourist Guide Licence number is required for Walk with Me.';
+      if (state.guideAppData.modes.includes('Video Call') && !state.guideAppData.stbLicence.trim()) {
+        errors.stbLicence = 'STB Tourist Guide Licence number is required for Video Call.';
       }
       if (!state.guideAppData.photoIdFile) errors.photoIdFile = 'Please upload your Photo ID.';
       if (!state.guideAppData.residencyFile) errors.residencyFile = "Please upload proof of 5+ years' residency.";
